@@ -2382,7 +2382,7 @@ export async function runAttendanceReminders(db, env, now = Date.now()) {
         .bind(row.course_id, st.key).first();
       if (already) continue;
 
-      let status = 'ok', detail = '', pushed = false;
+      let status = 'ok', detail = '', pushed = false, sampleCadreText = '';
       try {
         const pending = await findPendingLeaders(db, row.course_id, dateStr, st.stage);
         if (st.stage === 'vice') {
@@ -2406,6 +2406,7 @@ export async function runAttendanceReminders(db, env, now = Date.now()) {
                   viceMsg,
                   `點名系統：https://groupmyclass.clare8628.workers.dev/`,
                 ].join('\n');
+                if (!sampleCadreText) sampleCadreText = text;
                 try {
                   await sendLinePush(env, l.lineUserId, text);
                   sentCount++;
@@ -2432,7 +2433,6 @@ export async function runAttendanceReminders(db, env, now = Date.now()) {
             let sentCount = 0, failCount = 0;
             const errors = [];
             const leaderMsg = (row.message && row.message.trim()) || '今日尚未完成組員點名，請儘速登入系統完成點名。';
-            let sampleCadreText = '';
             for (const l of bound) {
               const text = [
                 `【${courseTitle}】點名提醒`,
