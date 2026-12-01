@@ -1,6 +1,6 @@
 /* 113入學行銷真班分組與點名系統 Group My Class — 單頁前端，狀態存於 Cloudflare D1 */
 const APP_NAME = '113入學行銷真班';
-let APP_VERSION = 'v2.171.20261027.144028';   // 顯示於前台標題列，隨後端 API 自動同步更新
+let APP_VERSION = 'v2.180.20261201.114638';   // 顯示於前台標題列，隨後端 API 自動同步更新
 
 const CURRENT_KEY = 'groupmyclass_current_course';   // 僅記住「目前檢視哪一門課」，其餘資料都在伺服器
 const PREVIEW_KEY = 'groupmyclass_teacher_preview_mode'; // 記住老師切換之視角模式，重新整理不遺失
@@ -99,7 +99,7 @@ function getInitialTeacherView() {
   if (saved && ['attendance', 'logs', 'eval', 'settings', 'course', 'wellbeing', 'system', 'bulletin', 'reminders'].includes(saved)) {
     return saved;
   }
-  return 'course';
+  return 'attendance';
 }
 
 function getInitialPublicSubView() {
@@ -151,7 +151,9 @@ let wbSection = 'cards';                // 老師後台「問卷管理」目前�
 let wbTreeOpen = false;                 // 左側樹狀選單「問卷管理」子項目是否展開（預設收折以節省版面）
 let b1Section = 'roster';               // 老師後台「華語B1輔導課修課點名」目前子節點：roster | selfcheck
 let lastGeneralCourseId = null;         // 離開B1專區時還原一般課程用
-let atdSection = 'sessions';            // 老師後台「點名管理」目前顯示的樹狀子節點：sessions | bindings | b1 | records | progress | leaderboard | log
+let atdSection = 'progress';            // 老師後台「點名管理」目前顯示的子節點：預設 progress（各組點名完成進度即時看板）
+let courseTab = 'groups';               // 老師後台「分組與組員」頁內分頁：'groups' | 'roster' | 'settings'
+let leaderboardTab = 'marker';          // 老師後台「表現與缺席」頁內分頁：'marker' | 'absence'
 let b1TreeOpen = false;                 // 左側樹狀選單「華語B1輔導課修課點名」子項目是否展開
 let reminderSection = 'bindings';       // 老師後台「提醒管理」目前顯示的樹狀子節點：bindings | quota | aidguide | messages | atd | b1 | care | absence | log
 let remTreeOpen = false;                // 左側樹狀選單「提醒管理」子項目是否展開
@@ -1977,18 +1979,9 @@ function renderPublicDashboard(c) {
   const myGroup = (s && (s.isLeader || s.isVice) && s.groupId) ? c.groups.find(x => x.id === s.groupId) : null;
   return `
   <div class="public-dashboard-content">
-    <div class="block-identifier-tag">
-      <span class="block-tag-code">[Block D]</span>
-      <span class="block-tag-name">主要內容顯示區（首頁）<br><small class="vn-sub">Khu vực hiển thị nội dung chính (Trang chủ)</small></span>
-    </div>
-
-    <!-- 三大子系統入口捷徑卡片 -->
-    ${renderSubsystemLauncherCards(c)}
-
     <!-- 中央核心即時監控：組員缺席排行榜 ＆ 未完成問卷名單 -->
     <div class="dashboard-monitoring-grid">
       <div class="monitoring-block monitoring-block-e">
-      <div class="block-identifier-tag block-e"><span class="block-tag-code">[Block E]</span> <span class="block-tag-name">組員缺席排行榜</span></div>
       ${renderAbsenceLeaderboardCard(c, myGroup ? {
         title: `${myGroup.name} 組員缺席排行榜`,
         subTitle: 'Bảng xếp hạng vắng mặt của nhóm',
@@ -2007,7 +2000,6 @@ function renderPublicDashboard(c) {
       })}
       </div>
       <div class="monitoring-block monitoring-block-f">
-      <div class="block-identifier-tag block-f"><span class="block-tag-code">[Block F]</span> <span class="block-tag-name">生活關懷問卷調查－未完成名單（含缺曠輔導調查）</span></div>
       ${(() => { const l = surveyCardList(c, true); return l.filter(x => x.type === 'care').map(x => renderUncompletedSurveysCard(c, x.b)).concat(l.filter(x => x.type !== 'care').map(x => renderAbsenceUncompletedCard(c, x.sv))).join(''); })()}
       </div>
     </div>
@@ -2754,17 +2746,44 @@ function renderSubsystemMain(c) {
   return renderPublicDashboard(c);
 }
 
+function publicTopBar(c) {
+  const courses = state.courses.filter(x => x.id !== state.selfCheckinCourseId);
+  const tabs = [
+    { id: 'dashboard', icon: '🏠', zh: '首頁', vn: 'Trang chủ' },
+    { id: 'groups', icon: '👥', zh: '分組', vn: 'Chia nhóm' },
+    { id: 'attendance', icon: '📋', zh: '點名', vn: 'Điểm danh' },
+    { id: 'survey', icon: '💌', zh: '問卷', vn: 'Khảo sát' },
+  ];
+  return `
+  <div class="public-topbar">
+    <div class="public-course-picker">
+      ${courses.length > 1 ? `
+        <select class="wb-course-select" data-act="public-pick-course" aria-label="選擇課程">
+          ${courses.map(x => `<option value="${esc(x.id)}" ${c && c.id === x.id ? 'selected' : ''}>${esc(courseLabel(x))}（${x.students.length}人·${x.groups.length}組）</option>`).join('')}
+        </select>
+      ` : (c ? `<span class="public-course-badge">📘 ${esc(courseLabel(c))} <small>（${c.students.length}人·${c.groups.length}組）</small></span>` : '<span class="public-course-badge">尚無課程</span>')}
+    </div>
+    ${c ? `
+      <div class="public-nav-tabs" role="tablist">
+        ${tabs.map(t => `
+          <button type="button" class="wb-main-tab${publicSubView === t.id ? ' active' : ''}" data-act="nav-public-subview" data-view="${t.id}" data-course="${esc(c.id)}">
+            <span>${t.icon} ${t.zh}</span>
+            <small class="vn-sub">${t.vn}</small>
+          </button>`).join('')}
+      </div>
+    ` : ''}
+  </div>`;
+}
+
 function authScreen() {
   const c = cur();
   return `
   ${loginMode === 'teacher' ? loginCard() : ''}
   ${noticeBlock(c)}
   <div class="home-flow">
-    <div class="home-main-layout">
-      ${courseTreePublic()}
-      <div class="flow-main">
-        ${renderSubsystemMain(c)}
-      </div>
+    ${publicTopBar(c)}
+    <div class="flow-main">
+      ${renderSubsystemMain(c)}
     </div>
   </div>`;
 }
@@ -3099,29 +3118,130 @@ function teacherSubpageNav(viewTitle, c, subTitle = '', viewKey = teacherView) {
   </div>`;
 }
 
+/* ---- 老師後台：頂部工作台導覽列（方案三：4 大主頁籤＋次級橫向分頁） ---- */
+function teacherWorkbenchGroup() {
+  if (teacherView === 'attendance' && atdSection === 'progress') return 'live';
+  if (teacherView === 'attendance') return 'attendance';
+  if (['course', 'wellbeing', 'eval'].includes(teacherView)) return 'group';
+  return 'system';
+}
+
+function teacherWorkbenchBar(c) {
+  const grp = teacherWorkbenchGroup();
+  const generalCourses = state.courses.filter(x => x.id !== state.selfCheckinCourseId);
+  const activeCourseId = (c && c.id !== state.selfCheckinCourseId)
+    ? c.id
+    : (lastGeneralCourseId || (generalCourses[0] && generalCourses[0].id) || '');
+
+  const mainTabs = [
+    { id: 'live', label: '📊 即時看板' },
+    { id: 'attendance', label: '📋 點名與缺席' },
+    { id: 'group', label: '👥 分組與問卷' },
+    { id: 'system', label: '⚙️ 通知與系統' },
+  ];
+
+  let subTabsHtml = '';
+  if (grp === 'attendance') {
+    const items = [
+      { active: atdSection === 'records', act: 'atd-section', attrs: 'data-sec="records"', label: '📅 調閱／修改紀錄' },
+      { active: atdSection === 'sessions', act: 'atd-section', attrs: 'data-sec="sessions"', label: '⏰ 時段設定' },
+      { active: atdSection === 'leaderboard', act: 'atd-section', attrs: 'data-sec="leaderboard"', label: '🏆 表現與缺席' },
+      { active: atdSection === 'b1' && b1Section === 'roster', act: 'b1-section', attrs: 'data-sec="roster"', label: '🗣️ 華語B1名單' },
+      { active: atdSection === 'b1' && b1Section === 'selfcheck', act: 'b1-section', attrs: 'data-sec="selfcheck"', label: '📸 華語B1審核' },
+      { active: atdSection === 'log', act: 'atd-section', attrs: 'data-sec="log"', label: '📜 點名日誌' },
+    ];
+    subTabsHtml = items.map(it => `<button type="button" class="wb-subtab${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('');
+  } else if (grp === 'group') {
+    const items = [
+      { active: teacherView === 'course' && courseTab === 'groups', act: 'set-course-tab', attrs: 'data-tab="groups"', label: '👥 分組與組員' },
+      { active: teacherView === 'course' && courseTab === 'roster', act: 'set-course-tab', attrs: 'data-tab="roster"', label: '📑 修課名單' },
+      { active: teacherView === 'course' && courseTab === 'settings', act: 'set-course-tab', attrs: 'data-tab="settings"', label: '⚙️ 課程設定' },
+      { active: teacherView === 'wellbeing', act: 'sys-wellbeing', attrs: '', label: '💌 問卷管理' },
+      { active: teacherView === 'eval', act: 'sys-peer-eval', attrs: '', label: '⚖️ 成績與評分' },
+    ];
+    subTabsHtml = items.map(it => `<button type="button" class="wb-subtab${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('');
+  } else if (grp === 'system') {
+    const items = [
+      { active: teacherView === 'reminders', act: 'sys-reminders', attrs: '', label: '🔔 LINE 與提醒' },
+      { active: teacherView === 'bulletin', act: 'sys-bulletin', attrs: '', label: '📢 公佈欄' },
+      { active: teacherView === 'settings', act: 'sys-password', attrs: '', label: '🔑 密碼與安全' },
+      { active: teacherView === 'logs', act: 'sys-logs', attrs: '', label: '📜 分組日誌' },
+      { active: teacherView === 'system', act: 'sys-system', attrs: '', label: '🖥️ 系統紀錄' },
+    ];
+    subTabsHtml = items.map(it => `<button type="button" class="wb-subtab${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('');
+  }
+
+  // 第三層精簡列：僅在「問卷管理」或「LINE 與提醒」時顯示子分類切換
+  let thirdTabsHtml = '';
+  if (teacherView === 'wellbeing' && c) {
+    const sec = wbSec(c);
+    const wbItems = [
+      { key: 'cards', label: '問卷卡片排列' },
+      { key: 'care-config', label: '生活關懷設定' },
+      ...(c.careSurveys || []).map(b => ({ key: 'care:' + b.id, label: careTitle({ careSubtitle: b.subtitle }) })),
+      { key: 'abs-config', label: '缺曠調查設定' },
+      ...(c.absenceSurveys || []).map(sv => ({ key: 'abs:' + sv.id, label: absenceTitle(sv) })),
+      { key: 'log', label: '問卷日誌' },
+    ];
+    thirdTabsHtml = wbItems.map(it => `<button type="button" class="wb-pill${sec === it.key ? ' active' : ''}" data-act="wb-section" data-sec="${esc(it.key)}">${esc(it.label)}</button>`).join('');
+  } else if (teacherView === 'reminders') {
+    const remItems = [
+      { key: 'bindings', label: '🔗 綁定統計' },
+      { key: 'quota', label: '📊 LINE 額度' },
+      { key: 'aidguide', label: '🤖 加好友教學' },
+      { key: 'messages', label: '💬 訊息設定' },
+      { key: 'atd', label: '⏰ 點名提醒' },
+      { key: 'b1', label: '🗣️ B1 提醒' },
+      { key: 'care', label: '📋 關懷提醒' },
+      { key: 'absence', label: '📋 缺曠提醒' },
+      { key: 'log', label: '🤖 發送紀錄' },
+    ];
+    thirdTabsHtml = remItems.map(it => `<button type="button" class="wb-pill${reminderSection === it.key ? ' active' : ''}" data-act="rem-section" data-sec="${esc(it.key)}">${it.label}</button>`).join('');
+  }
+
+  return `
+  <div class="workbench-bar">
+    <div class="workbench-top">
+      <div class="workbench-course-picker">
+        <select class="wb-course-select" data-act="wb-pick-course" aria-label="切換課程">
+          ${generalCourses.length
+            ? generalCourses.map(x => `<option value="${esc(x.id)}" ${x.id === activeCourseId ? 'selected' : ''}>${esc(courseLabel(x))}（${x.students.length}人/${x.groups.length}組）</option>`).join('')
+            : '<option value="">尚無課程</option>'}
+        </select>
+        <button type="button" class="btn btn-secondary btn-sm" data-act="new-course" title="新增分組項目">＋新增</button>
+      </div>
+      <div class="workbench-main-tabs" role="tablist">
+        ${mainTabs.map(t => `<button type="button" class="wb-main-tab${grp === t.id ? ' active' : ''}" data-act="wb-main-tab" data-group="${t.id}">${t.label}</button>`).join('')}
+      </div>
+    </div>
+    ${subTabsHtml ? `<div class="workbench-sub-tabs">${subTabsHtml}</div>` : ''}
+    ${thirdTabsHtml ? `<div class="workbench-pill-tabs">${thirdTabsHtml}</div>` : ''}
+  </div>`;
+}
+
 function teacherScreen() {
   const c = cur();
   let main;
   if (teacherView === 'settings') {
-    main = teacherSubpageNav('密碼與安全性管理', c, '', 'settings') + teacherPasswordBlock(c);
+    main = teacherPasswordBlock(c);
   } else if (teacherView === 'eval') {
-    main = teacherSubpageNav('學期成績加減分與組長評分控制', c, '', 'eval') + teacherPeerEvalBlock(c);
+    main = teacherPeerEvalBlock(c);
   } else if (teacherView === 'logs') {
-    main = teacherSubpageNav('分組管理', c, '異動日誌', 'logs') + activityLogPanel(c, 'group');
+    main = activityLogPanel(c, 'group');
   } else if (teacherView === 'reminders') {
-    main = teacherSubpageNav('提醒管理', c, getReminderSubTitle(reminderSection), 'reminders') + teacherReminderBlock(c);
+    main = teacherReminderBlock(c);
   } else if (teacherView === 'attendance') {
-    main = teacherSubpageNav('點名管理', c, getAttendanceSubTitle(atdSection), 'attendance') + teacherAttendanceBlock(c) + (atdSection === 'log' ? activityLogPanel(c, 'attendance') : '');
+    main = teacherAttendanceBlock(c) + (atdSection === 'log' ? activityLogPanel(c, 'attendance') : '');
   } else if (teacherView === 'wellbeing') {
-    main = teacherSubpageNav('問卷管理', c, getWellbeingSubTitle(wbSec(c), c), 'wellbeing') + `<div class="block-identifier-tag"><span class="block-tag-code">[Block S]</span> <span class="block-tag-name">問卷管理</span></div>` + teacherWellbeingBlock(c) + (wbSec(c) === 'log' ? activityLogPanel(c, 'survey') : '');
+    main = teacherWellbeingBlock(c) + (wbSec(c) === 'log' ? activityLogPanel(c, 'survey') : '');
   } else if (teacherView === 'bulletin') {
-    main = teacherSubpageNav('公佈欄管理', c, '', 'bulletin') + teacherBulletinBlock();
+    main = teacherBulletinBlock();
   } else if (teacherView === 'system') {
-    main = teacherSubpageNav('系統運行紀錄', c, '', 'system') + teacherSystemBlock(c);
+    main = teacherSystemBlock(c);
   } else {
     main = c ? teacherCourse(c) : teacherNoCourse();
   }
-  return `<div class="layout">${courseTree()}<main>${main}</main></div>`;
+  return `<div class="workbench-layout">${teacherWorkbenchBar(c)}<main class="workbench-main">${main}</main></div>`;
 }
 
 /* ---- 老師後台：系統運行紀錄（每日排程自動清除逾期日誌之執行結果與即將移除提示） ---- */
@@ -3375,8 +3495,8 @@ function teacherPeerEvalBlock(c) {
 function teacherCourse(c) {
   const total = c.students.length;
   const assigned = c.students.filter(s => s.groupId).length;
-  const groupLogs = (c.logs || []).filter(l => logCategoryOf(l.actionType) === 'group');
-  return `
+  if (courseTab === 'settings') {
+    return `
   <div class="teacher-section">
     <h2>分組設定 <small>${esc(courseLabel(c))}</small></h2>
     <div class="btn-row" style="margin:.5rem 0 1rem;padding:.6rem .8rem;background:#fefce8;border:1px solid #fde68a;border-radius:8px;align-items:center;">
@@ -3389,8 +3509,35 @@ function teacherCourse(c) {
     <div class="btn-row" style="margin-top:1rem;justify-content:flex-end;">
       <button class="btn btn-danger btn-sm" data-act="del-course" data-id="${c.id}" title="完全刪除本科目所有資料">🗑️ 刪除整個科目（含名單與分組）</button>
     </div>
-  </div>
+  </div>`;
+  }
 
+  if (courseTab === 'roster') {
+    return `
+  <div class="roster-row">
+    <div class="teacher-section">
+      <h2>修課名單 <small>${esc(courseLabel(c))}</small></h2>
+      <div class="form-group">
+        <label>匯入文字檔 .txt / .csv（每行：學號 姓名）</label>
+        <input type="file" accept=".txt,.csv" data-act="import-file">
+        <div class="file-path">格式範例：<code>410123 王小明</code> 或 <code>410123,王小明</code>；標題列（學號 / 姓名）會自動略過。</div>
+      </div>
+      <form data-act="add-student" class="form-row">
+        <div class="form-group"><label>學號 ID</label><input name="id" required></div>
+        <div class="form-group"><label>姓名</label><input name="name" required></div>
+        <div class="form-group full"><button class="btn btn-primary" type="submit">新增學生</button></div>
+      </form>
+      ${rosterTable(c)}
+    </div>
+
+    <div class="teacher-section unassigned-panel">
+      <h2>未分組名單（${total - assigned}）</h2>
+      ${unassignedList(c)}
+    </div>
+  </div>`;
+  }
+
+  return `
   <div class="teacher-section grouping-admin-section">
     <div class="grouping-header-row">
       <h2 style="margin:0;">👥 分組管理與組員分配 <small>${esc(courseLabel(c))}</small></h2>
@@ -3617,63 +3764,7 @@ function teacherCourse(c) {
           </table>
         </div>
       </div>` : ''}
-  </div>
-
-  <div class="roster-row">
-    <div class="teacher-section">
-      <h2>修課名單</h2>
-      <div class="form-group">
-        <label>匯入文字檔 .txt / .csv（每行：學號 姓名）</label>
-        <input type="file" accept=".txt,.csv" data-act="import-file">
-        <div class="file-path">格式範例：<code>410123 王小明</code> 或 <code>410123,王小明</code>；標題列（學號 / 姓名）會自動略過。</div>
-      </div>
-      <form data-act="add-student" class="form-row">
-        <div class="form-group"><label>學號 ID</label><input name="id" required></div>
-        <div class="form-group"><label>姓名</label><input name="name" required></div>
-        <div class="form-group full"><button class="btn btn-primary" type="submit">新增學生</button></div>
-      </form>
-      ${rosterTable(c)}
-    </div>
-
-    <div class="teacher-section unassigned-panel">
-      <h2>未分組名單（${total - assigned}）</h2>
-      ${unassignedList(c)}
-    </div>
-  </div>
-
-  <!-- 最新異動動態預覽卡片 -->
-  <div class="teacher-section logs-preview-box" style="margin-top:2rem;">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
-      <h2 style="margin:0;font-size:1.2rem;">📜 最新分組異動紀錄</h2>
-      <button class="btn btn-secondary" data-act="view-course-logs" style="padding:0.35rem 0.85rem;font-size:0.85rem;margin:0;">
-        查看完整分組異動日誌 →
-      </button>
-    </div>
-    ${groupLogs.length ? `
-      <div class="table-wrap">
-        <table class="roster" style="background:#fff;margin:0;">
-          <thead>
-            <tr>
-              <th style="width:150px;">時間</th>
-              <th style="width:120px;">類別</th>
-              <th style="width:140px;">操作者</th>
-              <th>詳細異動說明</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${groupLogs.slice(0, 5).map(l => `
-            <tr>
-              <td style="font-size:0.82rem;color:#475569;font-family:monospace;white-space:nowrap;">${formatLogTime(l.createdAt)}</td>
-              <td>${renderLogBadge(l.actionType)}</td>
-              <td><b>${esc(l.operatorName || '-')}</b> <small style="color:#64748b;">(${esc(l.operatorId || '')})</small></td>
-              <td>${esc(l.detail)}</td>
-            </tr>`).join('')}
-          </tbody>
-        </table>
-      </div>
-    ` : '<p class="file-path" style="margin:0;">目前尚無任何異動紀錄。當組長進行組員挑選或釋出時，系統將自動記錄於此。</p>'}
-  </div>
-  ${publicBoard({ withUnassigned: false })}`;
+  </div>`;
 }
 
 /* ===== 異動日誌輔助函式 ===== */
@@ -4433,7 +4524,13 @@ function teacherAttendanceBlock(c) {
     `}
   </div>`;
 
-  const leaderboardBlock = `
+  const leaderboardNav = `
+  <div class="wb-inline-tabs">
+    <button type="button" class="wb-pill${leaderboardTab === 'marker' ? ' active' : ''}" data-act="set-leaderboard-tab" data-tab="marker">🏆 組長點名表現排行</button>
+    <button type="button" class="wb-pill${leaderboardTab === 'absence' ? ' active' : ''}" data-act="set-leaderboard-tab" data-tab="absence">📋 組員缺席與關懷</button>
+  </div>`;
+
+  const leaderboardBlock = leaderboardNav + (leaderboardTab === 'marker' ? `
   <div class="teacher-section marker-leaderboard-section">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.75rem;">
       <div>
@@ -4505,8 +4602,7 @@ function teacherAttendanceBlock(c) {
       </table>
     </div>
     ` : '<p class="file-path">目前整學期尚無點名執行紀錄。</p>'}
-  </div>
-
+  </div>` : `
   <div class="teacher-section">
     <h2>💌 缺席關懷 <small>準備導師 LINE 關心訊息</small></h2>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
@@ -4588,7 +4684,7 @@ function teacherAttendanceBlock(c) {
       </div>
     </div>` : ''}
     ` : '<p class="file-path">目前無缺席紀錄。</p>'}
-  </div>`;
+  </div>`);
 
   if (atdSection === 'bindings') return teacherBindingStatsBlock(c);
   if (atdSection === 'b1') return teacherB1Block(c);
@@ -7153,7 +7249,13 @@ app.addEventListener('submit', e => {
   const f = e.target;
 
   if (a === 'login-teacher') {
-    return act('login-teacher', { password: f.password.value }, { after: () => { loginMode = null; teacherPreviewMode = 'admin'; } });
+    return act('login-teacher', { password: f.password.value }, { after: () => {
+      loginMode = null;
+      teacherPreviewMode = 'admin';
+      teacherView = 'attendance';
+      atdSection = 'progress';
+      localStorage.setItem(TEACHER_VIEW_KEY, 'attendance');
+    } });
   }
   if (a === 'login-student') {
     const c = cur();
@@ -7675,6 +7777,39 @@ function setTeacherView(newView, courseId = null, pushHistory = true) {
   }
 }
 
+  if (a === 'wb-main-tab') {
+    const grp = btn.dataset.group;
+    if (grp === 'live') {
+      atdSection = 'progress';
+      return setTeacherView('attendance');
+    }
+    if (grp === 'attendance') {
+      if (teacherView !== 'attendance' || atdSection === 'progress') atdSection = 'records';
+      return setTeacherView('attendance');
+    }
+    if (grp === 'group') {
+      if (!['course', 'wellbeing', 'eval'].includes(teacherView)) {
+        courseTab = 'groups';
+        return setTeacherView('course');
+      }
+      return render();
+    }
+    if (grp === 'system') {
+      if (!['reminders', 'bulletin', 'settings', 'logs', 'system'].includes(teacherView)) {
+        return setTeacherView('reminders');
+      }
+      return render();
+    }
+    return;
+  }
+  if (a === 'set-course-tab') {
+    courseTab = btn.dataset.tab || 'groups';
+    return setTeacherView('course');
+  }
+  if (a === 'set-leaderboard-tab') {
+    leaderboardTab = btn.dataset.tab || 'marker';
+    return render();
+  }
   if (a === 'set-bulletin-page') {
     const page = parseInt(btn.dataset.page, 10);
     if (page && page > 0) {
@@ -8599,6 +8734,31 @@ app.addEventListener('change', e => {
   const id = t.dataset.id;
   const c = cur();
 
+  if (a === 'wb-pick-course') {
+    const nextId = t.value;
+    if (nextId) {
+      state.currentId = nextId;
+      lastGeneralCourseId = nextId;
+      localStorage.setItem(CURRENT_KEY, nextId);
+      if (isB1View()) {
+        atdSection = 'progress';
+        return setTeacherView('attendance', nextId);
+      }
+      return render();
+    }
+    return;
+  }
+  if (a === 'public-pick-course') {
+    const nextId = t.value;
+    if (nextId) {
+      state.currentId = nextId;
+      localStorage.setItem(CURRENT_KEY, nextId);
+      publicAttendanceLeaderboardPage = 1;
+      publicSurveyCard = '';
+      return render();
+    }
+    return;
+  }
   if (a === 'switch-message-course') {
     state.currentId = t.value;
     return render();

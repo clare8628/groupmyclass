@@ -3260,3 +3260,207 @@ details[open] > .adm-sum { margin-bottom: 0.7rem; }
 
 .tree .menu-edit-btn { margin: 0 0 .5rem; }
 .tree .menu-edit-btn.on { background: #fdf1e6; border-color: #e67e22; color: #d35400; }
+
+
+/* ===== 方案三：頂部工作台與前台扁平化導覽列 ===== */
+.block-identifier-tag {
+  display: none !important;
+}
+
+.workbench-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+}
+
+.workbench-main {
+  width: 100%;
+  min-width: 0;
+}
+
+.workbench-bar,
+.public-topbar {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.public-topbar {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.workbench-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.workbench-course-picker,
+.public-course-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.wb-course-select {
+  padding: 0.42rem 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 0.9rem;
+  font-weight: 600;
+  max-width: 280px;
+}
+
+.public-course-badge {
+  font-weight: 700;
+  color: #1e3a8a;
+  font-size: 0.95rem;
+}
+
+.workbench-main-tabs,
+.public-nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.wb-main-tab {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  line-height: 1.25;
+}
+
+.wb-main-tab:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.wb-main-tab.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+}
+
+.wb-main-tab.active .vn-sub {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.workbench-sub-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  padding-top: 0.55rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.wb-subtab {
+  padding: 0.35rem 0.78rem;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #475569;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.wb-subtab:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.wb-subtab.active {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.workbench-pill-tabs,
+.wb-inline-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.workbench-pill-tabs {
+  padding-top: 0.45rem;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.wb-inline-tabs {
+  margin-bottom: 0.85rem;
+}
+
+.wb-pill {
+  padding: 0.28rem 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.wb-pill:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.wb-pill.active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .workbench-top,
+  .public-topbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .wb-course-select {
+    max-width: 100%;
+    flex: 1;
+  }
+  .workbench-main-tabs,
+  .public-nav-tabs {
+    width: 100%;
+  }
+  .wb-main-tab {
+    flex: 1 1 auto;
+  }
+}
