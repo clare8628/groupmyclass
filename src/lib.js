@@ -2163,7 +2163,7 @@ export async function sendCareSurveyReminder(db, env, courseId) {
   const careSrs = await getSurveyReminderSettings(db, courseId, 'care', '').catch(() => null);
   const careMsg = (careSrs && careSrs.message && careSrs.message.trim()) || '您尚未填寫生活關懷問卷，請儘速登入系統完成填寫。';
   let sentCount = 0, failCount = 0;
-  const errors = [];
+  const errors = [], sentNames = [];
   let sampleCareText = '';
   for (const s of bound) {
     const text = [
@@ -2176,13 +2176,14 @@ export async function sendCareSurveyReminder(db, env, courseId) {
     try {
       await sendLinePush(env, s.line_user_id, text);
       sentCount++;
+      sentNames.push(s.name);
     } catch (err) {
       failCount++;
       errors.push(`${s.name}(${err.message || err})`);
     }
   }
 
-  const detail = `生活關懷問卷 1 對 1 私訊送出 ${sentCount} 人` + (failCount ? `、失敗 ${failCount} 人(${errors.join(';')})` : '') + (unbound.length ? `、未綁定 ${unbound.length} 人` : '');
+  const detail = `生活關懷問卷 1 對 1 私訊送出 ${sentCount} 人` + (sentNames.length ? `（${sentNames.join('、')}）` : '') + (failCount ? `、失敗 ${failCount} 人(${errors.join(';')})` : '') + (unbound.length ? `、未綁定 ${unbound.length} 人` : '');
   const status = failCount === 0 ? 'ok' : (sentCount > 0 ? 'partial' : 'error');
 
   await logLinePush(db, {
@@ -2239,7 +2240,7 @@ export async function sendAbsenceSurveyReminder(db, env, courseId, surveyId) {
   const absSrs = await getSurveyReminderSettings(db, courseId, 'absence', surveyId).catch(() => null);
   const absMsg = (absSrs && absSrs.message && absSrs.message.trim()) || '您在課程中的缺曠累計已達調查門檻，請儘速登入系統說明缺曠原因。';
   let sentCount = 0, failCount = 0;
-  const errors = [];
+  const errors = [], sentNames = [];
   let sampleAbsText = '';
   for (const s of bound) {
     const text = [
@@ -2252,13 +2253,14 @@ export async function sendAbsenceSurveyReminder(db, env, courseId, surveyId) {
     try {
       await sendLinePush(env, s.line_user_id, text);
       sentCount++;
+      sentNames.push(s.name);
     } catch (err) {
       failCount++;
       errors.push(`${s.name}(${err.message || err})`);
     }
   }
 
-  const detail = `缺曠原因調查（${sv.subtitle}）1 對 1 私訊送出 ${sentCount} 人` + (failCount ? `、失敗 ${failCount} 人(${errors.join(';')})` : '') + (unbound.length ? `、未綁定 ${unbound.length} 人` : '');
+  const detail = `缺曠原因調查（${sv.subtitle}）1 對 1 私訊送出 ${sentCount} 人` + (sentNames.length ? `（${sentNames.join('、')}）` : '') + (failCount ? `、失敗 ${failCount} 人(${errors.join(';')})` : '') + (unbound.length ? `、未綁定 ${unbound.length} 人` : '');
   const status = failCount === 0 ? 'ok' : (sentCount > 0 ? 'partial' : 'error');
 
   await logLinePush(db, {
@@ -2397,7 +2399,7 @@ export async function runAttendanceReminders(db, env, now = Date.now()) {
               detail = `未點名組之副組長皆未綁定 LINE（${unbound.map(u => `第${u.groupName}組${u.name}`).join('、')}）`;
             } else {
               let sentCount = 0, failCount = 0;
-              const errors = [];
+              const errors = [], sentNames = [];
               const viceMsg = (row.vice_message && row.vice_message.trim()) || '今日組長尚未完成點名，請協助登入系統完成點名。';
               for (const l of bound) {
                 const text = [
@@ -2410,13 +2412,14 @@ export async function runAttendanceReminders(db, env, now = Date.now()) {
                 try {
                   await sendLinePush(env, l.lineUserId, text);
                   sentCount++;
+                  sentNames.push(`第${l.groupName}組${l.name}`);
                 } catch (err) {
                   failCount++;
                   errors.push(`${l.name}(${err.message || err})`);
                 }
               }
               pushed = sentCount > 0;
-              detail = `副組長 1 對 1 私訊送出 ${sentCount} 人` + (failCount ? `、失敗 ${failCount} 人(${errors.join(';')})` : '') + (unbound.length ? `、未綁定 ${unbound.length} 人` : '');
+              detail = `副組長 1 對 1 私訊送出 ${sentCount} 人` + (sentNames.length ? `（${sentNames.join('、')}）` : '') + (failCount ? `、失敗 ${failCount} 人(${errors.join(';')})` : '') + (unbound.length ? `、未綁定 ${unbound.length} 人` : '');
               if (failCount > 0 && sentCount === 0) status = 'error';
             }
           }
@@ -2431,7 +2434,7 @@ export async function runAttendanceReminders(db, env, now = Date.now()) {
             detail = `未點名組長皆未綁定 LINE（${unbound.map(u => `第${u.groupName}組${u.name}`).join('、')}）`;
           } else {
             let sentCount = 0, failCount = 0;
-            const errors = [];
+            const errors = [], sentNames = [];
             const leaderMsg = (row.message && row.message.trim()) || '今日尚未完成組員點名，請儘速登入系統完成點名。';
             for (const l of bound) {
               const text = [
@@ -2444,13 +2447,14 @@ export async function runAttendanceReminders(db, env, now = Date.now()) {
               try {
                 await sendLinePush(env, l.lineUserId, text);
                 sentCount++;
+                sentNames.push(`第${l.groupName}組${l.name}`);
               } catch (err) {
                 failCount++;
                 errors.push(`${l.name}(${err.message || err})`);
               }
             }
             pushed = sentCount > 0;
-            detail = `組長 1 對 1 私訊送出 ${sentCount} 人` + (failCount ? `、失敗 ${failCount} 人(${errors.join(';')})` : '') + (unbound.length ? `、未綁定 ${unbound.length} 人` : '');
+            detail = `組長 1 對 1 私訊送出 ${sentCount} 人` + (sentNames.length ? `（${sentNames.join('、')}）` : '') + (failCount ? `、失敗 ${failCount} 人(${errors.join(';')})` : '') + (unbound.length ? `、未綁定 ${unbound.length} 人` : '');
             if (failCount > 0 && sentCount === 0) status = 'error';
           }
         }

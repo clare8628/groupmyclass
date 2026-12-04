@@ -296,7 +296,7 @@ export async function runSelfCheckinReminders(db, env, now = Date.now()) {
             detail = `未完成同學皆尚未綁定 LINE（共 ${p.unbound.length} 人）`;
           } else {
             let sentCount = 0, failCount = 0;
-            const errors = [];
+            const errors = [], sentNames = [];
             const defaultMsg = st.key === 'self2'
               ? '【第二次提醒】上課了，請儘速以手機拍攝教室畫面完成自主點名。'
               : '上課了，請以手機拍攝教室畫面完成自主點名。';
@@ -313,13 +313,14 @@ export async function runSelfCheckinReminders(db, env, now = Date.now()) {
               try {
                 await sendLinePush(env, s.line_user_id, text);
                 sentCount++;
+                sentNames.push(s.name);
               } catch (err) {
                 failCount++;
                 errors.push(`${s.name}(${err.message || err})`);
               }
             }
             pushed = sentCount > 0;
-            detail = `自主點名 1 對 1 私訊送出 ${sentCount} 人` + (failCount ? `、失敗 ${failCount} 人(${errors.join(';')})` : '') + (p.unbound.length ? `、未綁定 ${p.unbound.length} 人` : '');
+            detail = `自主點名 1 對 1 私訊送出 ${sentCount} 人` + (sentNames.length ? `（${sentNames.join('、')}）` : '') + (failCount ? `、失敗 ${failCount} 人(${errors.join(';')})` : '') + (p.unbound.length ? `、未綁定 ${p.unbound.length} 人` : '');
             if (failCount > 0 && sentCount === 0) status = 'error';
           }
         }
