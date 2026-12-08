@@ -1,6 +1,6 @@
 /* 113入學行銷真班分組與點名系統 Group My Class — 單頁前端，狀態存於 Cloudflare D1 */
 const APP_NAME = '113入學行銷真班';
-let APP_VERSION = 'v2.180.20261201.114638';   // 顯示於前台標題列，隨後端 API 自動同步更新
+let APP_VERSION = 'v2.183.20261208.111030';   // 顯示於前台標題列，隨後端 API 自動同步更新
 
 const CURRENT_KEY = 'groupmyclass_current_course';   // 僅記住「目前檢視哪一門課」，其餘資料都在伺服器
 const PREVIEW_KEY = 'groupmyclass_teacher_preview_mode'; // 記住老師切換之視角模式，重新整理不遺失
@@ -2043,7 +2043,8 @@ function renderStudentPeerEvalPanel(c, g, s, mates) {
   const maxB = Number(c && c.maxBonus) > 0 ? Number(c.maxBonus) : 10;
   const isEvalOpen = !!g.peerEvalOpen;
   const isSubmitted = !!g.peerEvalSubmitted;
-  const isOverdue = isEvalOpen && evalDeadlinePassed(g) && !isSubmitted;
+  const isDeadlinePassed = evalDeadlinePassed(g);
+  const isOverdue = isEvalOpen && isDeadlinePassed && !isSubmitted;
   const otherMembers = mates.filter(m => m.id !== s.id);
 
   return `
@@ -2101,21 +2102,23 @@ function renderStudentPeerEvalPanel(c, g, s, mates) {
                   <td><b>${esc(m.name)}</b> (${esc(m.id)})</td>
                   <td>${m.isVice ? '<span class="tag-inline">副組長<small class="vn-sub">Phó nhóm</small></span>' : '組員<small class="vn-sub">Thành viên</small>'}</td>
                   <td>
-                    <select name="penalty_${esc(keyOf(m))}" style="padding:0.35rem 0.5rem;font-size:0.9rem;border:1.5px solid #cbd5e1;border-radius:4px;" ${isSubmitted ? 'disabled' : ''}>
+                    <select name="penalty_${esc(keyOf(m))}" style="padding:0.35rem 0.5rem;font-size:0.9rem;border:1.5px solid #cbd5e1;border-radius:4px;" ${isDeadlinePassed ? 'disabled' : ''}>
                       ${options}
                     </select>
                   </td>
                   <td>
-                    <input type="text" name="comment_${esc(keyOf(m))}" value="${esc(m.peerComment || '')}" placeholder="若有加分可填寫貢獻事蹟 / Ghi chú đóng góp" style="width:100%;max-width:260px;padding:0.35rem 0.5rem;font-size:0.85rem;" ${isSubmitted ? 'disabled' : ''}>
+                    <input type="text" name="comment_${esc(keyOf(m))}" value="${esc(m.peerComment || '')}" placeholder="若有加分可填寫貢獻事蹟 / Ghi chú đóng góp" style="width:100%;max-width:260px;padding:0.35rem 0.5rem;font-size:0.85rem;" ${isDeadlinePassed ? 'disabled' : ''}>
                   </td>
                 </tr>`;
               }).join('')}
             </tbody>
           </table>
         </div>
-        <div style="margin-top:0.85rem;display:flex;align-items:center;gap:0.75rem;">
-          ${isSubmitted ? `
-            <span style="color:#166534;font-weight:600;font-size:0.9rem;">✅ 評分已送出完成（您已獲得組長 ${maxB} 分加分）。如需調整請直接修改並重新送出：<br><small class="vn-sub">Đã nộp đánh giá (đã nhận ${maxB} điểm). Có thể sửa và nộp lại:</small></span>
+        <div style="margin-top:0.85rem;display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+          ${isSubmitted && isDeadlinePassed ? `
+            <span style="color:#475569;font-weight:600;font-size:0.9rem;">🔒 評分已送出，且已超過評分截止時間，無法再修改。<br><small class="vn-sub">Đã nộp đánh giá và đã quá hạn chót, không thể chỉnh sửa.</small></span>
+          ` : isSubmitted ? `
+            <span style="color:#166534;font-weight:600;font-size:0.9rem;">✅ 評分已送出完成（您已獲得組長 ${maxB} 分加分）。截止前如需調整請直接修改並重新送出：<br><small class="vn-sub">Đã nộp đánh giá (đã nhận ${maxB} điểm). Trước hạn chót có thể sửa và nộp lại:</small></span>
             <button class="btn btn-primary" type="submit" style="padding:0.45rem 1.1rem;font-size:0.9rem;">🔄 重新更新評分<br><small class="vn-sub">Cập nhật đánh giá</small></button>
           ` : `
             <button class="btn btn-primary" type="submit" style="padding:0.5rem 1.4rem;font-size:0.95rem;">📤 送出評分（組長即獲 +${maxB} 分）<br><small class="vn-sub">Nộp đánh giá (nhóm trưởng +${maxB} điểm)</small></button>
