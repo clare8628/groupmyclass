@@ -1,312 +1,150 @@
-# groupstu 視覺設計規範 — 「美術館畫廊」風格
+# Design System — Japanese Warm Minimalism & Editorial
 
-參考來源：https://peer-review-platform.pages.dev/
-（樣式取自該站 `/style.css`、`/app.js`，本文件為可直接實作的規格，非印象式描述。）
-
-核心概念：**每一張卡片都是一幅掛在牆上的畫**。畫布是高瘦的直式畫框，
-底下是美術館式的小標籤（plaque）。滑鼠靠近時，畫面在畫框內**由下往上緩慢捲動**，
-像走近一幅畫、視線往下延伸看到原本被裁掉的部分。
+> 來源分析：`https://webapps.clare8628.workers.dev/`（Clare App Hub）
 
 ---
 
-## 1. 設計代幣（Design Tokens）
+## 1. 整體氛圍與設計語言（Visual Theme & Atmosphere）
 
-直接放進 `public/css/styles.css` 的 `:root`：
-
-```css
-:root {
-  --bg:           #f7f7f5;   /* 美術館牆面：微暖的灰白，不用純白 */
-  --surface:      #ffffff;   /* 卡片／面板 */
-  --border:       #e5e3de;   /* 所有邊框，帶暖調 */
-  --text:         #1f1f1d;   /* 主文字，不用純黑 */
-  --text-muted:   #6b6a65;   /* 次要文字、標籤 */
-  --primary:      #b5552f;   /* 陶土紅：主要動作、active 狀態 */
-  --primary-dark: #9a441f;   /* hover／按下 */
-  --accent:       #2f6b56;   /* 森綠：成功、次要強調 */
-  --star:         #d99a3c;   /* 赭黃：星等、數值強調 */
-  --radius:       10px;
-  --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
-
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
-               "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-}
-```
-
-規則：
-- **不用純白背景、不用純黑文字**。整體是美術館的暖灰白牆。
-- 陰影極輕（畫框的浮起感，不是 Material 的層級感）。
-- 標題、標籤用襯線字 `Georgia, "Noto Serif TC", serif`；內文用系統無襯線字。
-  襯線字是「美術館」語感的來源，只用在標題與 plaque，不要用在表單。
+- **設計風格**：**日系溫潤極簡編輯風（Japanese Warm Minimalism & Editorial）**。
+- **核心特質**：
+  - **和紙基調（Washi Light Palette）**：以溫潤米白和紙色 `#FBF9F5` 為畫布底色，取代刺眼純白，營造沉靜、易讀的紙本編輯質感。
+  - **墨色層級（Sumi Ink Hierarchy）**：文字採用暖深墨色 `#22201E` 與暖灰階層，避免冷硬純黑。
+  - **日系傳統點綴色**：以**陶橘／茜色（Terracotta）**作為核心品牌與互動主色，搭配**抹茶綠（Matcha）**、**和青（Indigo）**與**砂金（Gold）**進行語意與分類區隔。
+  - **和風墨夜模式（Sumi Ink Yoru Dark Mode）**：深色模式（`[data-theme="dark"]`）採溫潤深炭黑 `#161514` 與暖米白文字 `#F3EFEB`，保有和風溫潤感。
+  - **氛圍細節**：頁面頂部搭配極淡陶橘徑向光暈（`radial-gradient(circle at 50% -20%, rgba(192, 108, 76, 0.05) 0%, transparent 70%)`）、雜誌刊頭式 Header、日系印章風品牌標誌（Inkan / Seal Badge），以及襯線標題＋無襯線內文＋等寬數據的三字體混排。
 
 ---
 
-## 2. 版面骨架（四層）
+## 2. 色彩系統（Color Palette & Semantic Tokens）
 
-由上而下固定四層，`max-width: 1240px` 置中，內距 `16px`：
+### 淺色模式（`:root` — Washi Light）
 
-| 層 | 內容 | groupstu 對應 |
-|---|---|---|
-| 1 頂欄 `header.top` | sticky、三欄 grid `1fr auto 1fr`：左標題、中登入、右語言＋教師登入 | 標題「學生分組系統」／學生登入／中英切換／教師登入 |
-| 2 資訊帶 `.info-band` | `repeat(auto-fit, minmax(180px,1fr))` 的小卡列 | 學年度、科目、每組人數、誤差 ±、分組時限、已分組人數 |
-| 3 引言帶 `.quote-band` | 置中襯線大字，配英文斜體副句 | 每次載入換一句課堂／協作短語（中英雙語） |
-| 4 畫廊 `.gallery-main` | 排序列 + 卡片網格，`min-height: 80vh` | 排序（組別／人數／完成度）+ 組別卡片牆 |
+| 語意角色 | CSS 變數 | 色值 | 使用情境 |
+| :--- | :--- | :--- | :--- |
+| 畫布背景 | `--bg-canvas` | `#FBF9F5` | 全頁背景底色（和紙米白） |
+| 卡片表面 | `--bg-card` | `#FFFFFF` | 卡片、彈窗、啟用中頁籤、輸入框底色 |
+| 次要表面 | `--bg-card-subtle` | `#F6F3EC` | 標籤底、空狀態區塊、圖示底框、表頭 |
+| 懸停表面 | `--bg-surface-hover` | `#EFECE3` | 互動元件 hover / 切換選中底色 |
+| 彈窗遮罩 | `--bg-dialog-overlay` | `rgba(34, 32, 30, 0.45)` | Modal 背景遮罩（搭配 `blur(4px)`） |
+| 主文字 | `--text-main` | `#22201E` | 標題、主要內文（暖深墨色） |
+| 次文字 | `--text-muted` | `#66625D` | 描述文字、次要說明、未啟用頁籤 |
+| 弱文字 | `--text-faint` | `#99938B` | 網址、版本號、副標、placeholder |
+| 反白文字 | `--text-inverse` | `#FFFFFF` | 主按鈕、印章、Toast 文字 |
+| **主強調色（陶橘）** | `--color-terracotta` | `#C06C4C` | 主按鈕、印章、分類左線、active tab、focus ring（hover `#AA5A3C`） |
+| **主強調淡色** | `--color-terracotta-soft` | `#F9EFE9` | 陶橘色標籤與強調區塊淡底 |
+| **輔色（抹茶綠）** | `--color-matcha` / `-soft` | `#5E7761` / `#EEF3EE` | 正向／生活分類標籤、進度條 |
+| **輔色（和青）** | `--color-indigo` / `-soft` | `#4B6C7B` / `#EDF3F5` | 工作／資訊分類標籤、進度條 |
+| **輔色（砂金）** | `--color-gold` / `-soft` | `#B59359` / `#F8F4EB` | 釘選星號、排行亮點標記 |
+| **危險／警示色** | `--color-danger` / `-soft` | `#B33939` / `#FBF0F0` | 刪除按鈕、必填星號（hover `#922828`） |
+| 細邊框 | `--border-light` | `#E8E3D9` | 卡片、分隔線、輸入框預設邊框 |
+| 懸停邊框 | `--border-hover` | `#D4CDBC` | hover 時加深的暖灰邊框 |
 
-```css
-header.top {
-  display: grid; grid-template-columns: 1fr auto 1fr;
-  align-items: center; gap: 10px; padding: 14px 16px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-  position: sticky; top: 0; z-index: 10;
-}
-@media (max-width: 640px) {
-  header.top { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-  .header-center { order: 3; }
-  .top-actions  { order: 2; justify-content: center; }
-}
+### 深色模式（`[data-theme="dark"]` — Sumi Ink Yoru）
 
-.info-band {
-  max-width: 1240px; margin: 0 auto; padding: 18px 16px 0;
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;
-}
-.info-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 14px 16px;
-}
-.info-card h4 {
-  margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--text-muted);
-  text-transform: uppercase; letter-spacing: .04em;
-}
-.info-card p { margin: 0; font-size: 14px; line-height: 1.5; }
-@media (max-width: 900px) { .info-band { grid-template-columns: 1fr; } }
-
-.quote-band { max-width: 760px; margin: 0 auto; padding: 34px 16px 4px; text-align: center; }
-.quote-zh {
-  margin: 0; font-family: Georgia, "Noto Serif TC", serif; font-weight: 600;
-  font-size: 30px; line-height: 1.5; letter-spacing: .03em; color: var(--text);
-}
-.quote-zh::before { content: "\201C"; color: var(--primary); font-size: 1.15em; }
-.quote-zh::after  { content: "\201D"; color: var(--primary); font-size: 1.15em; }
-.quote-en {
-  margin: 10px 0 0; font-family: Georgia, "Times New Roman", serif; font-style: italic;
-  font-size: 15px; letter-spacing: .04em; color: var(--text-muted);
-}
-```
+| 語意角色 | CSS 變數 | 色值 |
+| :--- | :--- | :--- |
+| 背景階層 | `--bg-canvas` / `--bg-card` / `--bg-card-subtle` / `--bg-surface-hover` | `#161514` / `#201E1C` / `#292724` / `#33302C` |
+| 彈窗遮罩 | `--bg-dialog-overlay` | `rgba(0, 0, 0, 0.75)` |
+| 文字階層 | `--text-main` / `--text-muted` / `--text-faint` / `--text-inverse` | `#F3EFEB` / `#B3ADA5` / `#7E776F` / `#161514` |
+| 陶橘（主色） | `--color-terracotta` / `--color-terracotta-soft` | `#D87F60` / `#38241D` |
+| 抹茶（輔色） | `--color-matcha` / `--color-matcha-soft` | `#76957B` / `#202D22` |
+| 和青（輔色） | `--color-indigo` / `--color-indigo-soft` | `#62889A` / `#1B2930` |
+| 砂金（輔色） | `--color-gold` / `--color-gold-soft` | `#CCA76B` / `#322A1E` |
+| 邊框階層 | `--border-light` / `--border-hover` | `#34302C` / `#48443E` |
 
 ---
 
-## 3. 藥丸型分段控制（Pill Group）
+## 3. 字體系統（Typography）
 
-所有切換（語言、排序、檢視模式）統一長這樣：外框圓角膠囊 + 內部按鈕，
-active 用 `--primary` 實心填色白字，其餘透明。**全站不要出現第二種切換樣式。**
+透過 Google Fonts 載入三套字體並明確分工：
 
-```css
-.pill-group {
-  display: inline-flex; gap: 4px;
-  border: 1px solid var(--border); border-radius: 999px; padding: 3px;
-}
-.pill-tab {
-  border: none; background: none; border-radius: 999px;
-  padding: 5px 12px; font-size: 12px; font-weight: 600;
-  cursor: pointer; color: var(--text-muted);
-}
-.pill-tab.active { background: var(--primary); color: #fff; }
-.pill-tab:hover:not(.active) { color: var(--text); }
+- **襯線體（標題與編輯感）**：`--font-serif: 'Noto Serif TC', serif`（400, 600, 700）
+- **無襯線體（UI 與內文）**：`--font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`（300–700）
+- **等寬體（數據、網址、版本徽章）**：`--font-mono: 'JetBrains Mono', monospace`（400, 500）
 
-/* 獨立的圓角按鈕（登入／教師登入等） */
-.pill-btn {
-  border: 1px solid var(--border); background: var(--surface); border-radius: 999px;
-  padding: 6px 14px; font-size: 13px; cursor: pointer; color: var(--text);
-}
-.pill-btn:hover { border-color: var(--primary); color: var(--primary); }
-```
+### 字級與排印階層
 
----
-
-## 4. 畫作卡片（本風格的主角）
-
-### 4.1 網格
-
-```css
-.gallery-main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 64px; min-height: 80vh; }
-.gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 22px 18px;          /* 直向間距大於橫向：像掛在同一面牆上的一排畫 */
-}
-```
-
-### 4.2 畫框 + plaque
-
-重點：卡片本身 **背景透明、無邊框、無陰影**——邊框與陰影只給「畫布」，
-文字直接落在牆面上。這是它看起來像美術館而不像後台列表的關鍵。
-
-```css
-.gallery-card {
-  background: transparent; display: flex; flex-direction: column;
-  text-decoration: none; color: inherit;
-  transition: transform .15s ease;
-}
-.gallery-card:hover { transform: translateY(-3px); }   /* 整幅畫微微浮起 */
-
-.gallery-card .thumb-wrap {
-  aspect-ratio: 1 / 2;                 /* 直式高瘦畫框 */
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;                  /* 比一般卡片更小的圓角，接近實體畫框 */
-  overflow: hidden;                    /* 捲動效果的裁切邊界 */
-  box-shadow: var(--shadow);
-}
-
-/* 沒有內容可截圖時的替代畫布：三色漸層當抽象畫 */
-.gallery-card .thumb-wrap.thumb-fallback {
-  background: linear-gradient(135deg, var(--primary), var(--star), var(--accent));
-}
-.gallery-card .thumb-wrap.thumb-fallback img { display: none; }
-
-/* 美術館標籤 */
-.gallery-card .plaque { padding: 8px 2px 0; text-align: center; }
-.gallery-card .plaque h3 {
-  font-family: Georgia, "Noto Serif TC", serif;
-  font-size: 12.5px; font-weight: 600; margin: 0; line-height: 1.3;
-}
-.gallery-card .plaque .author {
-  font-size: 11px; font-style: italic; color: var(--text-muted); margin: 2px 0 0;
-}
-.gallery-card .plaque .rating {
-  font-size: 11px; font-weight: 600; color: var(--star); margin: 3px 0 0;
-}
-```
+| 元件 | 字體 | Size | Weight | Line-height | Letter-spacing |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 品牌主標 `.brand-title` | Serif | `26px` | `700` | `1.2` | `-0.01em` |
+| 品牌印章 `.brand-stamp` | Serif | `19px` | `700` | `1` | `1px` |
+| 分類區塊標題 / 彈窗標題 | Serif | `20px` | `700` | `1.3` | — |
+| 統計大數值 `.stat-box-num` / `.metric-value` | Mono | `22px` / `20px` | `700` / `600` | `1.2` | — |
+| 卡片標題 `.card-title` | Sans | `16px` | `600` | `1.3` | — |
+| 全域內文 `body` | Sans | `15px` | `400` | `1.6` | — |
+| 頁尾引語 `.footer-note` | Serif (italic) | `14px` | `400` | `1.5` | — |
+| 按鈕 / 輸入框 | Sans | `13.5px` | `500` / `400` | `1.4` | — |
+| 卡片描述 / 頁籤 / 副標 | Sans | `13px` | `400` / `500` | `1.5` | `0.02em` (副標) |
+| 指標標籤 `.metric-label` | Sans | `12px` | `400` | `1.3` | `0.03em` (uppercase) |
+| 網址 / 點擊數標籤 | Mono | `11.5px` | `400` | `1.3` | — |
+| 版本徽章 / 範圍標籤 | Mono / Sans | `11px` | `600` / `500` | `1.4` | `0.04em` |
 
 ---
 
-## 5. Hover 由下往上捲動（核心互動）
+## 4. 空間與版面結構（Layout & Spacing）
 
-原理：畫布 `overflow: hidden` + 內容比畫框高，hover 時把內容
-`translateY(負值)` 推上去，用**長時間、linear** 的 transition 讓它「緩慢滑動」而非彈跳。
-
-### 5.1 CSS
-
-```css
-.gallery-card .thumb-wrap img {
-  width: 120%;            /* 刻意比畫框寬，製造可捲動的垂直餘裕（代價是輕微側邊裁切） */
-  max-width: none;
-  height: auto;
-  display: block;
-  position: relative;
-  left: -10%;             /* 把加寬的部分左右均分，維持置中 */
-  transform: translateY(0);
-  transition: transform 3.2s linear;   /* 慢、等速：像視線緩緩下移 */
-}
-.gallery-card .thumb-wrap:hover img {
-  transform: translateY(var(--hover-shift, 0));
-}
-```
-
-三個不能改的參數：
-- `3.2s`：低於 2s 會變成「甩動」，失去畫廊的沉靜感。
-- `linear`：用 ease 會有加速度，看起來像動畫特效而不是視線移動。
-- `--hover-shift` 由 JS 依實際渲染高度算出，**不要寫死百分比**——寫死會在圖片比例不同時捲過頭或捲不到底。
-
-### 5.2 JS：計算 `--hover-shift`
-
-```js
-// 依實際渲染高度算出「超出畫框的部分」，hover 時剛好捲到底、不多不少。
-function setupHoverScroll(inner, wrap) {
-  const recalc = () => {
-    if (!inner.clientWidth || !wrap.clientHeight) return;
-    const rendered = inner.scrollHeight || inner.clientHeight;
-    const excess = Math.max(0, rendered - wrap.clientHeight);
-    inner.style.setProperty("--hover-shift", `-${excess}px`);
-  };
-  const later = () => requestAnimationFrame(() => Promise.resolve().then(recalc));
-
-  inner.addEventListener("load", later);      // <img> 用
-  if (inner.complete !== false) setTimeout(later, 100);   // 已快取／非圖片內容
-  window.addEventListener("resize", later);
-}
-```
-
-> 圖片版另外需要 `naturalWidth/naturalHeight` 換算：
-> `rendered = img.clientWidth * (img.naturalHeight / img.naturalWidth)`。
-
-### 5.3 觸控與無障礙
-
-- 觸控裝置沒有 hover：以 `@media (hover: hover)` 包住捲動規則，觸控版直接顯示完整內容或改為可點開。
-- 尊重系統設定：
-
-```css
-@media (prefers-reduced-motion: reduce) {
-  .gallery-card, .gallery-card .thumb-wrap img { transition: none; }
-  .gallery-card:hover { transform: none; }
-}
-```
-
-- 卡片若是連結，用 `<a>` 當根元素並加 `rel="noopener"`；`:focus-visible` 要有和 hover 同等的外觀變化（鍵盤使用者看得到）。
+- **主容器（`.app-container`）**：`max-width: 1240px`，水平置中，`padding: 32px 28px 60px`，`min-height: 100vh`，垂直 flex。
+- **雜誌刊頭式 Header（`.editorial-header`）**：
+  - `margin-bottom: 32px`，`padding-bottom: 24px`，底部 `1px solid var(--border-light)`。
+  - 頂部列（`.header-top`）：左右對齊（品牌印章＋標題在左、操作按鈕與主題切換在右），`gap: 20px`，`margin-bottom: 24px`。
+- **統計摘要列（`.metrics-bar`）**：水平 flex 卡片列，`padding: 14px 22px`，`margin-bottom: 22px`，項目間以 `1px × 32px` 垂直細線（`.metric-divider`, `margin: 0 18px`）分隔。
+- **控制列（`.controls-bar`）**：`display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap`（左側搜尋框 `min-width: 240px; max-width: 380px`，中間分類 tabs `gap: 6px`，右側檢視模式切換群組）。
+- **分類畫廊（`.gallery-container`）**：垂直 flex，`gap: 38px`。
+  - 單一分類區塊（`.category-section`）：`gap: 16px`。
+  - 分類標題（`.section-header`）：左側 `3px solid var(--color-terracotta)`，`padding-left: 12px`。
+- **卡片網格（`.cards-grid`）**：`display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px`。
+- **卡片內部（`.app-card`）**：`padding: 20px`，垂直 flex `justify-content: space-between`；底部 `.card-footer` 以 `1px dashed var(--border-light)` 與 `padding-top: 12px` 區隔元資料與操作鈕。
+- **頁尾（`.editorial-footer`）**：`margin-top: auto; padding-top: 48px; border-top: 1px solid var(--border-light); text-align: center`。
 
 ---
 
-## 6. 套用到 groupstu 的對應表
+## 5. 形狀、層次與動效（Shape, Elevation & Motion）
 
-groupstu 沒有「作品截圖」，但**每一組就是一幅畫**——組員名單天然比畫框高，
-正是可以往上捲的內容。不需要 mshots 之類的外部截圖服務。
+### 圓角規格（Border Radius）
+- `--radius-sm: 6px`：印章、按鈕、輸入框、頁籤、卡片圖示框、Toast
+- `--radius-md: 10px`：卡片、指標列、統計區塊
+- `--radius-lg: 16px`：Modal 彈窗
+- `--radius-full: 9999px`：膠囊徽章、計數 pill、進度條、色票點
 
-| 畫廊元素 | groupstu 實作 |
-|---|---|
-| 畫框 `.thumb-wrap`（1:2 直式） | 組別卡片的名單區，`overflow:hidden`；裡面是該組全部組員 |
-| 畫框內容 | 組長（置頂、`--primary` 標記）→ 副組長（`--accent`）→ 組員（依序）→ 自動分配者（`--text-muted` + 「自動」標籤） |
-| Hover 捲動 | 滑鼠靠近時名單由下往上滑，看完整組名單；離開回到頂端（只顯示組長＋前幾人） |
-| `thumb-fallback` 漸層 | 空組別：三色漸層畫布 + 中央「尚無組員」 |
-| plaque `h3` | 組別名稱（第 N 組） |
-| plaque `.author` | 組長姓名（斜體） |
-| plaque `.rating` | `n / m 人`，滿員時改用 `--accent`，未滿用 `--star` |
-| 排序列 pill | 組別 / 人數 / 完成度 |
-| 資訊帶 6 卡 | 學年度、科目、每組人數、誤差 ±、分組時限倒數、已分組／總人數 |
-| 未分組名單 | 畫廊下方獨立一區，同樣的卡片語彙但畫框改為 `aspect-ratio: 2/1` 橫式，與「已成組」在視覺上分開 |
+### 陰影層級（Shadows — 淺色使用暖灰基底 `rgba(42, 38, 33, ...)`）
+- `--shadow-sm`：`0 2px 6px rgba(42, 38, 33, 0.03)`（深色：`0 2px 6px rgba(0, 0, 0, 0.3)`）
+- `--shadow-card`：`0 4px 16px rgba(42, 38, 33, 0.05), 0 1px 3px rgba(42, 38, 33, 0.02)`
+- `--shadow-hover`：`0 10px 28px rgba(42, 38, 33, 0.09), 0 2px 6px rgba(42, 38, 33, 0.04)`
+- `--shadow-modal`：`0 24px 60px rgba(34, 32, 30, 0.18), 0 6px 18px rgba(34, 32, 30, 0.08)`
 
-前台既有的 5 秒輪詢重繪時，**不要整塊 `innerHTML = ""` 重建**——會打斷正在進行的 hover 捲動。
-以組別 id 做 diff，只更新變動的卡片。
-
----
-
-## 7. 表單與彈窗（維持同一套語彙）
-
-```css
-.modal-overlay {
-  position: fixed; inset: 0; background: rgba(31,31,29,.5);
-  display: flex; align-items: flex-start; justify-content: center;
-  padding: 40px 16px; overflow-y: auto; z-index: 100;
-}
-.modal {
-  background: var(--surface); border-radius: var(--radius);
-  box-shadow: 0 20px 50px rgba(0,0,0,.25);
-  padding: 24px; width: 100%; max-width: 480px; position: relative;
-}
-
-label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
-input[type=text], input[type=password], textarea, select {
-  width: 100%; padding: 10px 12px;
-  border: 1px solid var(--border); border-radius: 8px;
-  font-size: 14px; background: var(--bg); color: var(--text); font-family: inherit;
-}
-input:focus, textarea:focus, select:focus {
-  outline: none; border-color: var(--primary); background: var(--surface);
-}
-```
-
-輸入框平時是 `--bg`（凹陷感），focus 時轉 `--surface` 並染上 `--primary` 邊框——
-這是全站唯一的 focus 表現方式。
+### 動效與過場（Transitions & Keyframes）
+- `--transition-fast`：`0.18s cubic-bezier(0.16, 1, 0.3, 1)`
+- `--transition-normal`：`0.28s cubic-bezier(0.16, 1, 0.3, 1)`
+- 進場動畫：`fadeIn`、`slideUp`（Modal）、`slideInRight`（Toast）。
+- 毛玻璃效果僅用於 `<dialog>::backdrop`（`backdrop-filter: blur(4px)`）。
 
 ---
 
-## 8. 檢查清單
+## 6. 關鍵元件與微互動規範（Components & Micro-interactions）
 
-- [ ] 牆面 `--bg`，卡片外框透明、只有畫布有邊框陰影
-- [ ] 畫框 `aspect-ratio: 1/2`、`overflow: hidden`、`border-radius: 6px`
-- [ ] hover：卡片 `translateY(-3px)` + 內容 `translateY(--hover-shift)`，`3.2s linear`
-- [ ] `--hover-shift` 由 JS 量測後設定，非寫死
-- [ ] plaque 三行（標題襯線 / 副標斜體 / 數值 `--star`）置中
-- [ ] 所有切換都是 pill group，active 為 `--primary` 實心
-- [ ] 標題與 plaque 用襯線字，表單一律無襯線
-- [ ] 640px / 900px 兩個斷點都試過
-- [ ] `prefers-reduced-motion` 與 `hover: hover` 皆已處理
-- [ ] 中英雙語：所有可見字串走 `data-i18n`
+1. **品牌印章（`.brand-stamp`）**：`44×44px` 陶橘色圓角方塊，hover 時輕微傾斜放大（`transform: rotate(-3deg) scale(1.04)`）。
+2. **按鈕系統**：
+   - `.btn-primary`：陶橘底白字，hover 時 `translateY(-1px)`、底色加深至 `#AA5A3C` 並帶柔和陶橘陰影。
+   - `.btn-outline` / `.icon-button`（`38×38px`）：白底細框，hover 轉 `--bg-card-subtle` 並微上浮 `translateY(-1px)`。
+   - 語言切換按鈕（`.lang-toggle-btn`）：等寬字體，hover 轉陶橘邊框與淡陶橘底。
+3. **搜尋框與輸入框**：高 `40px`，預設 `1px solid var(--border-light)`；focus 時邊框轉 `--color-terracotta` 並加上 `0 0 0 3px rgba(192, 108, 76, 0.12)` 外光暈。
+4. **分類頁籤（`.tab-btn`）**：預設透明無框；hover 轉 `--bg-card-subtle`；`.active` 轉白底卡片＋陶橘文字＋細框與 `--shadow-sm`。
+5. **內容卡片（`.app-card`）**：
+   - 頂部預設 `3px` 強調色條（`::after`）。
+   - hover 時上浮 `translateY(-3px)`、陰影擴展至 `--shadow-hover`、頂部色條增厚至 `4px`、右下角次要操作按鈕從 `opacity: 0.4` 淡入至 `1`。
+   - 內文描述最多兩行截斷（`-webkit-line-clamp: 2`）。
+   - 拖曳排序狀態：`.dragging` 降低透明度並加虛線框，目標落點以 `4px` 陶橘側邊線標示。
+6. **彈窗（`<dialog>`）**：依用途分為表單彈窗（`540px`）、數據統計彈窗（`720px`）、確認彈窗（`420px`），圓角 `16px`。
+7. **Toast 通知**：固定於視窗右下角（`bottom: 28px; right: 28px`），深墨底反白字，右側滑入。
+
+---
+
+## 7. 響應式設計（Responsive Breakpoints）
+
+主要斷點為 `@media (max-width: 768px)`：
+- 主容器 `.app-container` 內距縮小為 `20px 16px 40px`。
+- `.header-top`、`.controls-bar`、`.form-row` 與按鈕群組改為垂直堆疊（`flex-direction: column`）。
+- 搜尋框 `.search-wrap` 展開為 `max-width: 100%`。
+- 卡片網格 `.cards-grid` 改為單欄（`grid-template-columns: 1fr`）。
+- 彈窗 `.modal-dialog` 寬度調整為 `95vw`。
