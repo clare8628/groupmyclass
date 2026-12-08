@@ -3475,15 +3475,17 @@ function teacherPeerEvalBlock(c) {
               <td><b>${esc(g.name)}</b></td>
               <td>${lead ? `<span style="color:#16a34a;font-weight:600;">${esc(lead.name)} (${esc(lead.id)})</span>` : '<span style="color:#dc2626;">（無組長）</span>'}</td>
               <td>
-                ${g.peerEvalOpen
+                ${g.peerEvalOpen && !isOver
                   ? `<span class="status-badge can-edit">開放中</span>`
+                  : (g.peerEvalOpen && isOver)
+                  ? `<span class="status-badge is-locked">已截止</span>`
                   : `<span class="status-badge is-locked">未開放</span>`}
               </td>
               <td>${g.peerEvalDeadline ? esc(g.peerEvalDeadline.replace('T', ' ')) : '<span style="color:#94a3b8">未設定</span>'}</td>
               <td>
                 ${!lead ? '<span style="color:#64748b">無組長免評分</span>'
                   : g.peerEvalSubmitted ? '<span style="color:#16a34a;font-weight:600;">✅ 組長已完成評分</span>'
-                  : (g.peerEvalOpen && isOver) ? '<span style="color:#dc2626;font-weight:600;">⚠️ 逾時未評分 (全組-5/組長-10)</span>'
+                  : (g.peerEvalOpen && isOver) ? '<span style="color:#dc2626;font-weight:600;">⚠️ 逾時未評分</span>'
                   : g.peerEvalOpen ? '<span style="color:#f59e0b;font-weight:600;">⏳ 評分進行中</span>'
                   : '<span style="color:#94a3b8">尚未開放</span>'}
               </td>
