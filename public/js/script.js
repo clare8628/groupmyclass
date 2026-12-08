@@ -1292,12 +1292,17 @@ function publicBoard({ withUnassigned = true } = {}) {
       <div class="block-title-wrap">
         <h2>分組現況<br><small class="vn-sub" style="font-size:0.85rem;color:#64748b;">Tình trạng chia nhóm</small></h2>
       </div>
-      ${(!state.session || (state.session && state.session.role !== 'student')) ? `
-        <div class="board-actions">
+      <div class="board-actions" style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+        <div class="view-mode-switch" role="group" aria-label="檢視模式">
+          <button type="button" class="vm-btn${groupViewMode === 'card' ? ' active' : ''}" data-act="set-group-view" data-mode="card" title="卡片檢視">🗂️ 卡片</button>
+          <button type="button" class="vm-btn${groupViewMode === 'list' ? ' active' : ''}" data-act="set-group-view" data-mode="list" title="精簡清單檢視">☰ 清單</button>
+        </div>
+        <button type="button" class="theme-toggle-btn" data-act="toggle-theme" title="切換淺色／深色主題">${uiTheme === 'dark' ? '☀️ 淺色' : '🌙 深色'}</button>
+        ${(!state.session || (state.session && state.session.role !== 'student')) ? `
           <button class="btn btn-primary student-login-btn ${loginMode === 'student' ? 'active' : ''}" data-act="open-leader-login" title="登入後，未分組同學即可開組並挑選尚未分組的組員 / Đăng nhập để lập nhóm và chọn thành viên chưa vào nhóm">
             <span class="btn-icon">🎓</span> <span>申請擔任組長<br><small class="vn-sub">Đăng ký làm trưởng nhóm</small></span>
-          </button>
-        </div>` : ''}
+          </button>` : ''}
+      </div>
     </div>
 
     <!-- 顯眼呈顯目前選取的學年度科目 -->
@@ -1322,7 +1327,7 @@ function publicBoard({ withUnassigned = true } = {}) {
 
     ${!c ? `<p class="file-path empty-notice">請先於左側「學年度分組清單」中點選欲查看分組的學年度與項目。<br><small class="vn-sub">Vui lòng chọn môn học từ danh sách bên trái.</small></p>` : ''}
 
-    ${c ? (c.groups.length ? `<div class="group-grid">${c.groups.map(g => {
+    ${c ? (c.groups.length ? `<div class="group-grid${groupViewMode === 'list' ? ' list-view' : ''}">${c.groups.map(g => {
       const list = members(c, g.id);
       const lead = leaderOf(c, g.id);
       const autoCount = list.filter(s => s.autoAssigned).length;
@@ -3213,7 +3218,12 @@ function teacherWorkbenchBar(c) {
   ];
 
   return `
-  <aside class="workbench-sidebar" aria-label="老師後台導覽">
+  <aside class="workbench-sidebar${sidebarCollapsed ? ' collapsed' : ''}" aria-label="老師後台導覽">
+    <div class="wb-sidebar-tools">
+      <button type="button" class="wb-collapse-btn" data-act="toggle-sidebar" title="${sidebarCollapsed ? '展開側邊導覽欄' : '收合側邊導覽欄，擴大右側表格空間'}">${sidebarCollapsed ? '▶ 展開選單' : '◀ 收合選單'}</button>
+      ${!sidebarCollapsed ? `<button type="button" class="theme-toggle-btn" data-act="toggle-theme" title="切換淺色／深色主題">${uiTheme === 'dark' ? '☀️' : '🌙'}</button>` : ''}
+    </div>
+    ${!sidebarCollapsed ? `
     <button type="button" class="wb-current-course-badge" data-act="sys-password" title="前往「系統設置」切換或新增班級">
       <span class="wb-course-badge-title">📍 ${activeCourse ? esc(courseLabel(activeCourse)) : '尚未建立課程'}</span>
       ${activeCourse ? `<span class="wb-course-badge-meta">${activeCourse.students.length}人 / ${activeCourse.groups.length}組 · 切換</span>` : '<span class="wb-course-badge-meta">點擊前往系統設置</span>'}
@@ -3234,7 +3244,7 @@ function teacherWorkbenchBar(c) {
             </div>` : ''}
         </div>`;
       }).join('')}
-    </nav>
+    </nav>` : ''}
   </aside>`;
 }
 
@@ -7280,6 +7290,12 @@ function absenceDetailModalHtml() {
   </div>`;
 }
 
+/* ===== UI 檢視與主題偏好（純前端版面狀態，不動任何業務資料） ===== */
+let uiTheme = (() => { try { return localStorage.getItem('gmc_theme') === 'dark' ? 'dark' : 'light'; } catch (_) { return 'light'; } })();
+let sidebarCollapsed = (() => { try { return localStorage.getItem('gmc_sidebar_collapsed') === '1'; } catch (_) { return false; } })();
+let groupViewMode = (() => { try { return localStorage.getItem('gmc_group_view') === 'list' ? 'list' : 'card'; } catch (_) { return 'card'; } })();
+if (typeof document !== 'undefined') document.documentElement.setAttribute('data-theme', uiTheme);
+
 /* ===== Render ===== */
 function render() {
   const isTeacher = state.session && state.session.role === 'teacher';
@@ -8472,6 +8488,22 @@ function setTeacherView(newView, courseId = null, pushHistory = true) {
       if (!deadline) return;
     }
     return act('teacher:set-peer-eval', { courseId: c.id, groupId: id, open, deadline });
+  }
+  if (a === 'toggle-theme') {
+    uiTheme = uiTheme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', uiTheme);
+    try { localStorage.setItem('gmc_theme', uiTheme); } catch (_) {}
+    return render();
+  }
+  if (a === 'toggle-sidebar') {
+    sidebarCollapsed = !sidebarCollapsed;
+    try { localStorage.setItem('gmc_sidebar_collapsed', sidebarCollapsed ? '1' : '0'); } catch (_) {}
+    return render();
+  }
+  if (a === 'set-group-view') {
+    groupViewMode = btn.dataset.mode === 'list' ? 'list' : 'card';
+    try { localStorage.setItem('gmc_group_view', groupViewMode); } catch (_) {}
+    return render();
   }
   if (a === 'export-json') return c && exportJSON(c);
   if (a === 'export-csv' || a === 'export-eval-csv') return c && exportCSV(c);

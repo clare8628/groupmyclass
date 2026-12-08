@@ -3616,3 +3616,379 @@ details[open] > .adm-sum { margin-bottom: 0.7rem; }
     flex: 1 1 auto;
   }
 }
+
+
+/* ==========================================================================
+   Design.md 方案 3：極簡減法・高效率任務工作台（日系溫潤極簡編輯風）
+   僅優化版面與視覺樣式，不動任何數據與分組邏輯
+   ========================================================================== */
+:root {
+  --bg-canvas: #FBF9F5;
+  --bg-card: #FFFFFF;
+  --bg-card-subtle: #F6F3EC;
+  --bg-surface-hover: #EFECE3;
+  --bg-dialog-overlay: rgba(34, 32, 30, 0.45);
+  --text-main: #22201E;
+  --text-muted: #66625D;
+  --text-faint: #99938B;
+  --text-inverse: #FFFFFF;
+  --color-terracotta: #C06C4C;
+  --color-terracotta-hover: #AA5A3C;
+  --color-terracotta-soft: #F9EFE9;
+  --color-matcha: #5E7761;
+  --color-matcha-soft: #EEF3EE;
+  --color-indigo: #4B6C7B;
+  --color-indigo-soft: #EDF3F5;
+  --color-gold: #B59359;
+  --color-gold-soft: #F8F4EB;
+  --color-danger: #B33939;
+  --color-danger-soft: #FBF0F0;
+  --border-light: #E8E3D9;
+  --border-hover: #D4CDBC;
+  --font-serif: 'Noto Serif TC', serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --transition-fast: 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #161514;
+  --bg-card: #201E1C;
+  --bg-card-subtle: #292724;
+  --bg-surface-hover: #33302C;
+  --bg-dialog-overlay: rgba(0, 0, 0, 0.75);
+  --text-main: #F3EFEB;
+  --text-muted: #B3ADA5;
+  --text-faint: #7E776F;
+  --text-inverse: #161514;
+  --color-terracotta: #D87F60;
+  --color-terracotta-hover: #C06C4C;
+  --color-terracotta-soft: #38241D;
+  --color-matcha: #76957B;
+  --color-matcha-soft: #202D22;
+  --color-indigo: #62889A;
+  --color-indigo-soft: #1B2930;
+  --color-gold: #CCA76B;
+  --color-gold-soft: #322A1E;
+  --color-danger: #E06C6C;
+  --color-danger-soft: #3A1F1F;
+  --border-light: #34302C;
+  --border-hover: #48443E;
+}
+
+/* 全域畫布與三字體混排 */
+body {
+  background-color: var(--bg-canvas) !important;
+  background-image: radial-gradient(circle at 50% -20%, rgba(192, 108, 76, 0.05) 0%, transparent 70%);
+  background-attachment: fixed;
+  color: var(--text-main) !important;
+  font-family: var(--font-sans) !important;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+h1, h2, .brand-title, .course-subject-title, .teacher-section h2 {
+  font-family: var(--font-serif) !important;
+  color: var(--text-main);
+  letter-spacing: -0.01em;
+}
+
+code, .score-pill, .meta-pill, .wb-course-badge-meta {
+  font-family: var(--font-mono), var(--font-sans);
+}
+
+/* 扁平細框減法美學：統一卡片與區塊 */
+.teacher-section,
+.group-card,
+.workbench-sidebar,
+.public-topbar,
+.current-course-banner,
+.workbench-main > .workbench-pill-tabs {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border-light) !important;
+  border-radius: var(--radius-sm) !important;
+  box-shadow: none !important;
+}
+
+.group-card {
+  position: relative;
+  overflow: hidden;
+  transition: border-color var(--transition-fast);
+}
+
+.group-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--color-indigo);
+}
+
+.group-card.mine::before {
+  background: var(--color-gold);
+}
+
+.group-card:hover {
+  border-color: var(--border-hover) !important;
+}
+
+.group-card .students .student {
+  background: var(--bg-card-subtle) !important;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm) !important;
+  color: var(--text-main);
+}
+
+.group-card .students .student.leader {
+  color: var(--color-matcha) !important;
+}
+
+/* 按鈕與輸入框：和風陶橘主色 */
+.btn {
+  border-radius: var(--radius-sm) !important;
+  transition: all var(--transition-fast);
+}
+
+.btn-primary {
+  background: var(--color-terracotta) !important;
+  color: var(--text-inverse) !important;
+  border: 1px solid var(--color-terracotta) !important;
+}
+
+.btn-primary:hover {
+  background: var(--color-terracotta-hover) !important;
+  border-color: var(--color-terracotta-hover) !important;
+}
+
+.btn-secondary {
+  background: var(--bg-card) !important;
+  color: var(--text-main) !important;
+  border: 1px solid var(--border-light) !important;
+}
+
+.btn-secondary:hover {
+  background: var(--bg-card-subtle) !important;
+  border-color: var(--border-hover) !important;
+}
+
+.btn-danger {
+  background: var(--color-danger) !important;
+  color: #FFFFFF !important;
+  border: 1px solid var(--color-danger) !important;
+}
+
+input, select, textarea {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--color-terracotta) !important;
+  box-shadow: 0 0 0 3px rgba(192, 108, 76, 0.12) !important;
+}
+
+/* 表格：高效率清晰閱讀 */
+table.roster {
+  background: var(--bg-card) !important;
+  border-color: var(--border-light) !important;
+}
+
+table.roster thead th {
+  background: var(--bg-card-subtle) !important;
+  color: var(--text-muted) !important;
+  border-bottom: 1px solid var(--border-light) !important;
+}
+
+table.roster tbody td {
+  border-bottom: 1px solid var(--border-light) !important;
+  color: var(--text-main);
+}
+
+table.roster tbody tr:hover {
+  background: var(--bg-surface-hover) !important;
+}
+
+/* 主題切換與檢視模式切換按鈕 */
+.view-mode-switch {
+  display: inline-flex;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card-subtle);
+  padding: 2px;
+  gap: 2px;
+}
+
+.vm-btn {
+  padding: 0.32rem 0.65rem;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  transition: all var(--transition-fast);
+}
+
+.vm-btn:hover {
+  color: var(--text-main);
+}
+
+.vm-btn.active {
+  background: var(--bg-card);
+  color: var(--color-terracotta);
+  border: 1px solid var(--border-light);
+}
+
+.theme-toggle-btn {
+  padding: 0.34rem 0.65rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: all var(--transition-fast);
+}
+
+.theme-toggle-btn:hover {
+  background: var(--bg-card-subtle);
+  border-color: var(--border-hover);
+}
+
+/* 前台分組：精簡清單檢視（list-view） */
+.group-grid.list-view {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.65rem !important;
+}
+
+.group-grid.list-view .group-card {
+  min-height: auto !important;
+  padding: 0.85rem 1.1rem !important;
+}
+
+.group-grid.list-view .group-card .students {
+  min-height: auto !important;
+  max-height: none !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.25rem !important;
+}
+
+.group-grid.list-view .group-card .students .student {
+  margin: 0 !important;
+  padding: 0.28rem 0.6rem !important;
+  font-size: 0.84rem !important;
+}
+
+/* 後台左側手風琴側邊欄：套用陶橘主色與可一鍵收合 */
+.wb-sidebar-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.wb-collapse-btn {
+  flex: 1;
+  text-align: left;
+  padding: 0.36rem 0.6rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card-subtle);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: all var(--transition-fast);
+}
+
+.wb-collapse-btn:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-main);
+}
+
+.workbench-sidebar.collapsed {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  padding: 0.45rem !important;
+}
+
+.wb-current-course-badge {
+  background: var(--bg-card-subtle) !important;
+  border: 1px solid var(--border-light) !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+.wb-current-course-badge:hover {
+  background: var(--color-terracotta-soft) !important;
+  border-color: var(--color-terracotta) !important;
+}
+
+.wb-course-badge-title {
+  color: var(--text-main) !important;
+}
+
+.wb-side-parent {
+  background: var(--bg-card-subtle) !important;
+  border: 1px solid var(--border-light) !important;
+  border-radius: var(--radius-sm) !important;
+  color: var(--text-main) !important;
+}
+
+.wb-side-parent:hover {
+  background: var(--color-terracotta-soft) !important;
+  border-color: var(--color-terracotta) !important;
+  color: var(--color-terracotta) !important;
+}
+
+.wb-side-parent.active {
+  background: var(--color-terracotta) !important;
+  border-color: var(--color-terracotta) !important;
+  color: var(--text-inverse) !important;
+  box-shadow: none !important;
+}
+
+.wb-side-children {
+  border-left: 2px solid var(--color-terracotta) !important;
+  background: var(--bg-card-subtle) !important;
+}
+
+.wb-side-child {
+  color: var(--text-muted) !important;
+}
+
+.wb-side-child:hover {
+  background: var(--color-terracotta-soft) !important;
+  color: var(--color-terracotta) !important;
+}
+
+.wb-side-child.active {
+  background: var(--color-terracotta-soft) !important;
+  border-color: var(--color-terracotta) !important;
+  color: var(--color-terracotta) !important;
+}
+
+.wb-pill.active,
+.tab-btn.on,
+.tab-btn.active {
+  background: var(--color-terracotta-soft) !important;
+  border-color: var(--color-terracotta) !important;
+  color: var(--color-terracotta) !important;
+}
+
+/* 深色模式細節修補 */
+[data-theme="dark"] nav {
+  background: #201E1C !important;
+  border-bottom: 1px solid var(--border-light);
+}
+
+[data-theme="dark"] .file-path,
+[data-theme="dark"] .vn-sub {
+  color: var(--text-faint) !important;
+}
