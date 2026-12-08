@@ -615,6 +615,91 @@ export async function handleAction(request, env, db, body) {
         .bind(open, deadline, c.id).run();
       return ok();
     }
+    if (op === 'list-conduct-archives') {
+      const res = await db.prepare(
+        'SELECT id, course_id, year, subject, label, max_bonus, record_count, created_at FROM conduct_archives ORDER BY created_at DESC'
+      ).all();
+      const archives = (res.results || []).map(r => ({
+        id: r.id,
+        courseId: r.course_id,
+        year: r.year || '',
+        subject: r.subject || '',
+        label: r.label || '',
+        maxBonus: Number(r.max_bonus) || 10,
+        recordCount: Number(r.record_count) || 0,
+        createdAt: Number(r.created_at) || 0,
+      }));
+      return json({ ok: true, archives });
+    }
+    if (op === 'archive-conduct') {
+      const c = course(body.courseId);
+      if (!c) return bad('課程不存在', 404);
+      const sortedStudents = c.students.slice().sort((a, b) =>
+        String(a.id).localeCompare(String(b.id), undefined, { numeric: true, sensitivity: 'base' })
+      );
+      const records = sortedStudents.map(s => {
+        const g = c.groups.find(x => x.id === s.groupId);
+        const adj = s.adjustment || { score: 0, reason: '' };
+        return {
+          id: s.id,
+          name: s.name,
+          groupName: g ? g.name : '',
+          role: s.isLeader ? '組長' : s.isVice ? '副組長' : '組員',
+          autoAssigned: s.autoAssigned ? 'Y' : 'N',
+          score: adj.score,
+          reason: adj.reason || '',
+          peerPenalty: Number(s.peerPenalty) || 0,
+          peerComment: s.peerComment || '',
+        };
+      });
+      const archiveId = `arch_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const label = String(body.label || '').trim().slice(0, 80) || `${c.year || ''} ${c.subject || ''} 操行成績封存`.trim();
+      const now = Date.now();
+      await db.prepare(
+        'INSERT INTO conduct_archives (id, course_id, year, subject, label, max_bonus, record_count, data_json, created_at) VALUES (?,?,?,?,?,?,?,?,?)'
+      ).bind(
+        archiveId, c.id, c.year || '', c.subject || '', label,
+        Number(c.maxBonus) > 0 ? Number(c.maxBonus) : 10,
+        records.length, JSON.stringify(records), now
+      ).run();
+      return json({
+        ok: true,
+        archive: {
+          id: archiveId,
+          courseId: c.id,
+          year: c.year || '',
+          subject: c.subject || '',
+          label,
+          maxBonus: Number(c.maxBonus) > 0 ? Number(c.maxBonus) : 10,
+          recordCount: records.length,
+          createdAt: now,
+        },
+      });
+    }
+    if (op === 'get-conduct-archive') {
+      const archiveId = String(body.archiveId || '').trim();
+      if (!archiveId) return bad('缺少封存檔 ID', 400);
+      const r = await db.prepare(
+        'SELECT id, course_id, year, subject, label, max_bonus, record_count, data_json, created_at FROM conduct_archives WHERE id = ?'
+      ).bind(archiveId).first();
+      if (!r) return bad('找不到該筆操行成績封存檔', 404);
+      let records = [];
+      try { records = JSON.parse(r.data_json || '[]'); } catch (_) {}
+      return json({
+        ok: true,
+        archive: {
+          id: r.id,
+          courseId: r.course_id,
+          year: r.year || '',
+          subject: r.subject || '',
+          label: r.label || '',
+          maxBonus: Number(r.max_bonus) || 10,
+          recordCount: Number(r.record_count) || records.length,
+          createdAt: Number(r.created_at) || 0,
+          records,
+        },
+      });
+    }
     if (op === 'auto-assign') {
       const c = course(body.courseId);
       if (!c) return bad('課程不存在', 404);

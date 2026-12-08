@@ -152,6 +152,21 @@ async function ensureGroupSchema(db) {
   } catch (_) {}
   try {
     await db.prepare(`
+      CREATE TABLE IF NOT EXISTS conduct_archives (
+        id TEXT PRIMARY KEY,
+        course_id TEXT NOT NULL,
+        year TEXT NOT NULL DEFAULT '',
+        subject TEXT NOT NULL DEFAULT '',
+        label TEXT NOT NULL DEFAULT '',
+        max_bonus INTEGER NOT NULL DEFAULT 10,
+        record_count INTEGER NOT NULL DEFAULT 0,
+        data_json TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    `).run();
+  } catch (_) {}
+  try {
+    await db.prepare(`
       CREATE TABLE IF NOT EXISTS activity_logs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         course_id TEXT NOT NULL,

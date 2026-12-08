@@ -3500,6 +3500,138 @@ function teacherPeerEvalBlock(c) {
         </tbody>
       </table>
     </div>` : '<p class="file-path">尚未建立組別。</p>'}
+  </div>
+  ${renderConductArchivesSection(c)}`;
+}
+
+let conductArchives = null;       // null = 尚未載入, Array = 已載入之歷學期操行成績留存清單
+let conductArchivesLoading = false;
+let viewingConductArchive = null; // 目前展開檢視的封存明細
+
+async function loadConductArchives(force = false) {
+  if (conductArchivesLoading) return;
+  if (conductArchives !== null && !force) return;
+  conductArchivesLoading = true;
+  try {
+    const res = await apiPost('teacher:list-conduct-archives', {});
+    conductArchives = (res && Array.isArray(res.archives)) ? res.archives : [];
+  } catch (_) {
+    conductArchives = [];
+  } finally {
+    conductArchivesLoading = false;
+    render();
+  }
+}
+
+function downloadConductArchiveCSV(arch) {
+  const rows = [['學號', '姓名', '組別', '角色', '自動分組', '操行成績調分', '調分原因說明', '組長加分評定', '組長評語']];
+  (arch.records || []).forEach(r => {
+    rows.push([
+      r.id || '',
+      r.name || '',
+      r.groupName || '',
+      r.role || '',
+      r.autoAssigned || 'N',
+      r.score ?? 0,
+      r.reason || '',
+      r.peerPenalty ? `+${r.peerPenalty}分` : '0分',
+      r.peerComment || '',
+    ]);
+  });
+  const dateTag = arch.createdAt ? new Date(arch.createdAt + 8 * 3600 * 1000).toISOString().slice(0, 10) : '';
+  const safeName = `${arch.year || 'archive'}_${arch.subject || 'conduct'}_${dateTag}_conduct_archive.csv`.replace(/[\\/:*?"<>|]/g, '_');
+  const csv = '\ufeff' + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  download(csv, 'text/csv;charset=utf-8', safeName);
+}
+
+function renderConductArchivesSection(c) {
+  if (conductArchives === null && !conductArchivesLoading) {
+    setTimeout(() => loadConductArchives(), 0);
+  }
+  const list = Array.isArray(conductArchives) ? conductArchives : [];
+  return `
+  <div class="teacher-section peer-eval-admin-box" style="margin-top:1.25rem;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.6rem;">
+      <h2 style="margin:0;">📚 歷學期操行成績留存檔 <small style="font-weight:400;color:#64748b;">永久留存不覆蓋，供挑選幹部參考</small></h2>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        ${c ? `<button class="btn btn-primary btn-sm" data-act="archive-conduct">💾 封存本學期操行成績</button>` : ''}
+        <button class="btn btn-secondary btn-sm" data-act="refresh-conduct-archives">🔄 重新整理</button>
+      </div>
+    </div>
+    <p class="file-path" style="margin-bottom:0.75rem;">每次封存都會獨立建立一筆新的永久紀錄，不會覆蓋既有學期檔案；即使後續課程修改或重新分組，仍可隨時檢視與下載 Excel 檔。</p>
+    ${conductArchivesLoading && conductArchives === null
+      ? '<p class="file-path">載入歷學期留存檔中…</p>'
+      : list.length ? `
+      <div class="table-wrap">
+        <table class="roster eval-status-table">
+          <thead>
+            <tr>
+              <th>學年度</th>
+              <th>課程／班級</th>
+              <th>封存標題／備註</th>
+              <th>人數</th>
+              <th>封存時間</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map(a => `
+              <tr>
+                <td><b>${esc(a.year || '-')}</b></td>
+                <td>${esc(a.subject || '-')}</td>
+                <td>${esc(a.label || '-')}</td>
+                <td>${a.recordCount} 人</td>
+                <td>${a.createdAt ? esc(formatLogTime(a.createdAt)) : '-'}</td>
+                <td style="white-space:nowrap;">
+                  <button class="btn btn-secondary btn-sm" data-act="view-conduct-archive" data-id="${esc(a.id)}">👁️ 檢視明細</button>
+                  <button class="btn btn-primary btn-sm" data-act="download-conduct-archive" data-id="${esc(a.id)}">📥 下載 Excel</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`
+      : '<p class="file-path">目前尚無留存檔。評分完成後可點擊上方「💾 封存本學期操行成績」永久保存。</p>'}
+
+    ${viewingConductArchive ? `
+      <div style="margin-top:1rem;padding:1rem;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+          <div>
+            <b>📋 封存明細：${esc(viewingConductArchive.label)}</b>
+            <span style="color:#64748b;font-size:0.85rem;margin-left:0.5rem;">（${esc(viewingConductArchive.year)} ${esc(viewingConductArchive.subject)}｜共 ${(viewingConductArchive.records || []).length} 人｜封存於 ${viewingConductArchive.createdAt ? esc(formatLogTime(viewingConductArchive.createdAt)) : '-'}）</span>
+          </div>
+          <div style="display:flex;gap:0.5rem;">
+            <button class="btn btn-primary btn-sm" data-act="download-conduct-archive" data-id="${esc(viewingConductArchive.id)}">📥 下載 Excel</button>
+            <button class="btn btn-secondary btn-sm" data-act="close-conduct-archive">✕ 收合明細</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:420px;overflow-y:auto;">
+          <table class="roster" style="background:#fff;font-size:0.88rem;">
+            <thead>
+              <tr>
+                <th>學號</th>
+                <th>姓名</th>
+                <th>組別</th>
+                <th>角色</th>
+                <th>操行成績調分</th>
+                <th>組長加分評定</th>
+                <th>組長評語</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(viewingConductArchive.records || []).map(r => `
+                <tr>
+                  <td>${esc(r.id)}</td>
+                  <td><b>${esc(r.name)}</b></td>
+                  <td>${esc(r.groupName || '-')}</td>
+                  <td>${esc(r.role || '-')}</td>
+                  <td><b>${r.score > 0 ? `+${r.score}` : r.score}</b></td>
+                  <td>${r.peerPenalty ? `+${r.peerPenalty}分` : '0分'}</td>
+                  <td>${esc(r.peerComment || '')}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>` : ''}
   </div>`;
 }
 
@@ -8316,6 +8448,64 @@ function setTeacherView(newView, courseId = null, pushHistory = true) {
   }
   if (a === 'export-json') return c && exportJSON(c);
   if (a === 'export-csv' || a === 'export-eval-csv') return c && exportCSV(c);
+  if (a === 'archive-conduct') {
+    if (!c) return;
+    const defaultLabel = `${c.year || ''} ${c.subject || ''} 操行成績封存`.trim();
+    const label = prompt('請輸入本次封存標題／備註（不會覆蓋舊檔，將新增一筆永久留存紀錄）：', defaultLabel);
+    if (label === null) return;
+    return (async () => {
+      try {
+        const res = await apiPost('teacher:archive-conduct', { courseId: c.id, label: label.trim() });
+        if (res && res.ok) {
+          alert(`✅ 已成功封存「${res.archive.label}」（共 ${res.archive.recordCount} 人），永久留存於系統中。`);
+          await loadConductArchives(true);
+        } else {
+          alert(res && res.error ? res.error : '封存失敗');
+        }
+      } catch (err) {
+        alert('封存失敗：' + (err.message || err));
+      }
+    })();
+  }
+  if (a === 'refresh-conduct-archives') {
+    return loadConductArchives(true);
+  }
+  if (a === 'view-conduct-archive') {
+    return (async () => {
+      try {
+        const res = await apiPost('teacher:get-conduct-archive', { archiveId: id });
+        if (res && res.ok && res.archive) {
+          viewingConductArchive = res.archive;
+          render();
+        } else {
+          alert(res && res.error ? res.error : '讀取封存檔失敗');
+        }
+      } catch (err) {
+        alert('讀取封存檔失敗：' + (err.message || err));
+      }
+    })();
+  }
+  if (a === 'close-conduct-archive') {
+    viewingConductArchive = null;
+    return render();
+  }
+  if (a === 'download-conduct-archive') {
+    if (viewingConductArchive && viewingConductArchive.id === id) {
+      return downloadConductArchiveCSV(viewingConductArchive);
+    }
+    return (async () => {
+      try {
+        const res = await apiPost('teacher:get-conduct-archive', { archiveId: id });
+        if (res && res.ok && res.archive) {
+          downloadConductArchiveCSV(res.archive);
+        } else {
+          alert(res && res.error ? res.error : '下載封存檔失敗');
+        }
+      } catch (err) {
+        alert('下載封存檔失敗：' + (err.message || err));
+      }
+    })();
+  }
 
   if (a === 'claim-leader') return act('claim-leader');
   if (a === 'unclaim-leader') {

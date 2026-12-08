@@ -333,3 +333,15 @@ CREATE TABLE IF NOT EXISTS line_users (
   updated_at    INTEGER NOT NULL
 );
 
+
+CREATE TABLE IF NOT EXISTS conduct_archives (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL,
+  year TEXT NOT NULL DEFAULT '',
+  subject TEXT NOT NULL DEFAULT '',
+  label TEXT NOT NULL DEFAULT '',
+  max_bonus INTEGER NOT NULL DEFAULT 10,
+  record_count INTEGER NOT NULL DEFAULT 0,
+  data_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
