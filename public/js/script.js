@@ -1190,14 +1190,23 @@ function getStudentAbsenceList(c, studentKey, date = null) {
 /* 計算每位同學的期末考調分 */
 function calcAdjustment(c, g, s) {
   if (s.adjustment) return s.adjustment;
-  if (!s.groupId || !g) return { score: 0, tag: '未分組', reason: '尚未加入組別，無期末考調分', status: 'none' };
-  const lead = c.students.find(x => x.groupId === g.id && x.isLeader);
+  const maxB = Number(c && c.maxBonus) > 0 ? Number(c.maxBonus) : 10;
+  const rawBonus = Math.max(0, Number(s.peerPenalty) || 0);
+  const commentMsg = s.peerComment ? ` [原因: ${s.peerComment}]` : '';
 
-  if (!lead) {
-    return { score: -10, tag: '-10分', reason: '超過分組截止時間無組長，全員期末考扣 10 分', status: 'no-leader' };
+  if (!s.groupId || !g) {
+    if (rawBonus > 0) {
+      return {
+        score: rawBonus,
+        penalty: rawBonus,
+        tag: `+${rawBonus}分`,
+        reason: `經組長依貢獻度評定加 ${rawBonus} 分${commentMsg}`,
+        status: 'member-bonus',
+      };
+    }
+    return { score: 0, tag: '', reason: '', status: 'none' };
   }
 
-  const maxB = Number(c && c.maxBonus) > 0 ? Number(c.maxBonus) : 10;
   const isEvalOpen = !!g.peerEvalOpen;
   const isSubmitted = !!g.peerEvalSubmitted;
   const isOverdue = isEvalOpen && evalDeadlinePassed(g) && !isSubmitted;
@@ -1206,14 +1215,12 @@ function calcAdjustment(c, g, s) {
     if (s.isLeader) {
       return { score: maxB, tag: `+${maxB}分`, reason: `組長於老師開放評分權限時完成評分，組長自己獲得加 ${maxB} 分`, status: 'leader-normal' };
     } else {
-      const bonus = Math.max(0, Math.min(maxB, Number(s.peerPenalty) || 0));
-      const commentMsg = s.peerComment ? ` [原因: ${s.peerComment}]` : '';
       return {
-        score: bonus,
-        penalty: bonus,
-        tag: (bonus > 0 ? `+${bonus}` : `${bonus}`) + '分',
-        reason: bonus > 0 ? `經組長依貢獻度評定加 ${bonus} 分${commentMsg}` : '組長評定加 0 分（無額外加分）',
-        status: bonus > 0 ? 'member-bonus' : 'member-zero',
+        score: rawBonus,
+        penalty: rawBonus,
+        tag: (rawBonus > 0 ? `+${rawBonus}` : `${rawBonus}`) + '分',
+        reason: rawBonus > 0 ? `經組長依貢獻度評定加 ${rawBonus} 分${commentMsg}` : '組長評定加 0 分（無額外加分）',
+        status: rawBonus > 0 ? 'member-bonus' : 'member-zero',
       };
     }
   }
@@ -1329,7 +1336,7 @@ function publicBoard({ withUnassigned = true } = {}) {
       let evalStatusTag = '';
       const maxB = Number(c && c.maxBonus) > 0 ? Number(c.maxBonus) : 10;
       if (!lead) {
-        evalStatusTag = `<span class="tag-status no-leader">無組長<small class="vn-sub">Chưa có trưởng nhóm (-10)</small></span>`;
+        evalStatusTag = `<span class="tag-status no-leader">無組長<small class="vn-sub">Chưa có trưởng nhóm</small></span>`;
       } else if (isSubmitted) {
         evalStatusTag = `<span class="tag-status submitted">✅ 組長已完成加分評定<small class="vn-sub">Trưởng nhóm đã đánh giá (+${maxB})</small></span>`;
       } else if (isOverdue) {
@@ -3400,8 +3407,7 @@ function teacherNoCourse() {
 function defaultNotice(maxB) {
   return `【期末考成績加減分與評分規定】：
 1. 當老師開放組長評分權限時，組長可依據組員之貢獻或配合程度於期末時給予加分 (0 ~ ${maxB} 分)。
-2. 組長在老師開放評分權限時進行評分，組長自己可獲得 ${maxB} 分的加分。
-3. 超過分組截止時間由系統自動分組造成沒有組長的組別，每位成員期末考成績扣 10 分。`;
+2. 組長在老師開放評分權限時進行評分，組長自己可獲得 ${maxB} 分的加分。`;
 }
 
 function courseForm(c) {
@@ -3435,7 +3441,7 @@ function teacherPeerEvalBlock(c) {
   return `
   <div class="teacher-section peer-eval-admin-box">
     <h2>⚖️ 學期成績加減分與組長評分控制 <small>${esc(courseLabel(c))}</small></h2>
-    <p class="file-path">規則：開放評分後組長可依組員貢獻度給予加分(0~${maxB}分)；組長進行評分自身可獲得 ${maxB} 分加分；超過分組截止時間由系統自動分組造成沒有組長的組別，每位成員期末考成績扣 10 分。</p>
+    <p class="file-path">規則：開放評分後組長可依組員貢獻度給予加分(0~${maxB}分)；組長進行評分自身可獲得 ${maxB} 分加分。</p>
     
     <div class="peer-eval-global-bar">
       <form data-act="set-all-eval" style="display:flex;align-items:center;flex-wrap:wrap;gap:0.75rem;background:#f8fafc;padding:0.9rem 1.2rem;border:1px solid #e2e8f0;border-radius:8px;">

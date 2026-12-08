@@ -710,8 +710,7 @@ export async function logActivity(db, params) {
 
 export const defaultNotice = (maxBonus = 10) => `【期末考成績加減分與評分規定】：
 1. 當老師開放組長評分權限時，組長可依據組員之貢獻或配合程度於期末時給予加分 (0 ~ ${maxBonus} 分)。
-2. 組長在老師開放評分權限時進行評分，組長自己可獲得 ${maxBonus} 分的加分。
-3. 超過分組截止時間由系統自動分組造成沒有組長的組別，每位成員期末考成績扣 10 分。`;
+2. 組長在老師開放評分權限時進行評分，組長自己可獲得 ${maxBonus} 分的加分。`;
 
 export const DEFAULT_NOTICE = defaultNotice(10);
 
@@ -769,35 +768,38 @@ export function canGroupLeaderEdit(c, g) {
 
 /* 計算每位學生的期末考調分與原因 */
 export function calcAdjustment(c, g, s) {
-  if (!s.groupId || !g) {
-    return { score: 0, tag: '未分組', reason: '尚未加入組別，無期末考調分', status: 'none' };
-  }
   const maxB = Number(c && c.maxBonus) > 0 ? Number(c.maxBonus) : 10;
-  const lead = c.students.find(x => x.groupId === g.id && x.isLeader);
+  const rawBonus = Math.max(0, Number(s.peerPenalty) || 0);
+  const commentMsg = s.peerComment ? ` [原因: ${s.peerComment}]` : '';
 
-  // 情況 1：無組長組別（超過分組截止時間系統自動分組，且無組長）
-  if (!lead) {
-    return { score: -10, tag: '-10分', reason: '超過分組截止時間無組長，全員期末考扣 10 分', status: 'no-leader' };
+  if (!s.groupId || !g) {
+    if (rawBonus > 0) {
+      return {
+        score: rawBonus,
+        penalty: rawBonus,
+        tag: `+${rawBonus}分`,
+        reason: `經組長依貢獻度評定加 ${rawBonus} 分${commentMsg}`,
+        status: 'member-bonus',
+      };
+    }
+    return { score: 0, tag: '', reason: '', status: 'none' };
   }
 
-  // 情況 2：有組長組別
   const isEvalOpen = !!g.peerEvalOpen;
   const isSubmitted = !!g.peerEvalSubmitted;
   const isOverdue = isEvalOpen && evalDeadlinePassed(g) && !isSubmitted;
 
   if (isSubmitted) {
-    // 組長已完成評分
+    // 組長已完成評分（組員保留組長原始評分，不受後續加分上限調整截斷）
     if (s.isLeader) {
       return { score: maxB, tag: `+${maxB}分`, reason: `組長於老師開放評分權限時完成評分，組長自己獲得加 ${maxB} 分`, status: 'leader-normal' };
     } else {
-      const bonus = Math.max(0, Math.min(maxB, Number(s.peerPenalty) || 0));
-      const commentMsg = s.peerComment ? ` [原因: ${s.peerComment}]` : '';
       return {
-        score: bonus,
-        penalty: bonus,
-        tag: (bonus > 0 ? `+${bonus}` : `${bonus}`) + '分',
-        reason: bonus > 0 ? `經組長依貢獻度評定加 ${bonus} 分${commentMsg}` : '組長評定加 0 分（無額外加分）',
-        status: bonus > 0 ? 'member-bonus' : 'member-zero',
+        score: rawBonus,
+        penalty: rawBonus,
+        tag: (rawBonus > 0 ? `+${rawBonus}` : `${rawBonus}`) + '分',
+        reason: rawBonus > 0 ? `經組長依貢獻度評定加 ${rawBonus} 分${commentMsg}` : '組長評定加 0 分（無額外加分）',
+        status: rawBonus > 0 ? 'member-bonus' : 'member-zero',
       };
     }
   }
