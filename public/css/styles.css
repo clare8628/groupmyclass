@@ -3269,14 +3269,166 @@ details[open] > .adm-sum { margin-bottom: 0.7rem; }
 
 .workbench-layout {
   display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 1.25rem;
   width: 100%;
 }
 
+.workbench-sidebar {
+  width: 228px;
+  flex: 0 0 228px;
+  position: sticky;
+  top: 1rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.75rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.wb-current-course-badge {
+  width: 100%;
+  text-align: left;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 0.55rem 0.7rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  transition: all 0.15s ease;
+}
+
+.wb-current-course-badge:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.wb-course-badge-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #1e3a8a;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.wb-course-badge-meta {
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.wb-accordion-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.wb-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.wb-side-parent {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+}
+
+.wb-side-parent:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.wb-side-parent.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+}
+
+.wb-chevron {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.wb-side-children {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.35rem 0.25rem 0.35rem 0.75rem;
+  margin-left: 0.45rem;
+  border-left: 2px solid #bfdbfe;
+  background: #f8fafc;
+  border-radius: 0 8px 8px 0;
+}
+
+.wb-side-child {
+  width: 100%;
+  text-align: left;
+  padding: 0.42rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #475569;
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.wb-side-child:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.wb-side-child.active {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
 .workbench-main {
+  flex: 1;
   width: 100%;
   min-width: 0;
+}
+
+.workbench-main > .workbench-pill-tabs {
+  margin-bottom: 0.85rem;
+  padding: 0.55rem 0.75rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+@media (max-width: 900px) {
+  .workbench-layout {
+    flex-direction: column;
+  }
+  .workbench-sidebar {
+    width: 100%;
+    flex: none;
+    position: static;
+  }
 }
 
 .workbench-bar,

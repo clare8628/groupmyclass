@@ -3128,7 +3128,7 @@ function teacherSubpageNav(viewTitle, c, subTitle = '', viewKey = teacherView) {
   </div>`;
 }
 
-/* ---- 老師後台：頂部工作台導覽列（方案三：4 大主頁籤＋次級橫向分頁） ---- */
+/* ---- 老師後台：左側手風琴側邊導覽欄（方案 B：父子直覺展開） ---- */
 function teacherWorkbenchGroup() {
   if (teacherView === 'attendance' && atdSection === 'progress') return 'live';
   if (teacherView === 'attendance') return 'attendance';
@@ -3136,23 +3136,9 @@ function teacherWorkbenchGroup() {
   return 'system';
 }
 
-function teacherWorkbenchBar(c) {
-  const grp = teacherWorkbenchGroup();
-  const generalCourses = state.courses.filter(x => x.id !== state.selfCheckinCourseId);
-  const activeCourseId = (c && c.id !== state.selfCheckinCourseId)
-    ? c.id
-    : (lastGeneralCourseId || (generalCourses[0] && generalCourses[0].id) || '');
-
-  const mainTabs = [
-    { id: 'live', label: '📊 即時看板' },
-    { id: 'attendance', label: '📋 點名與缺席' },
-    { id: 'group', label: '👥 分組與問卷' },
-    { id: 'system', label: '⚙️ 通知與系統' },
-  ];
-
-  let subTabsHtml = '';
+function teacherWorkbenchSubItems(grp) {
   if (grp === 'attendance') {
-    const items = [
+    return [
       { active: atdSection === 'records', act: 'atd-section', attrs: 'data-sec="records"', label: '📅 調閱／修改紀錄' },
       { active: atdSection === 'sessions', act: 'atd-section', attrs: 'data-sec="sessions"', label: '⏰ 時段設定' },
       { active: atdSection === 'leaderboard', act: 'atd-section', attrs: 'data-sec="leaderboard"', label: '🏆 表現與缺席' },
@@ -3160,29 +3146,29 @@ function teacherWorkbenchBar(c) {
       { active: atdSection === 'b1' && b1Section === 'selfcheck', act: 'b1-section', attrs: 'data-sec="selfcheck"', label: '📸 華語B1審核' },
       { active: atdSection === 'log', act: 'atd-section', attrs: 'data-sec="log"', label: '📜 點名日誌' },
     ];
-    subTabsHtml = items.map(it => `<button type="button" class="wb-subtab${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('');
-  } else if (grp === 'group') {
-    const items = [
+  }
+  if (grp === 'group') {
+    return [
       { active: teacherView === 'course' && courseTab === 'groups', act: 'set-course-tab', attrs: 'data-tab="groups"', label: '👥 分組與組員' },
       { active: teacherView === 'course' && courseTab === 'roster', act: 'set-course-tab', attrs: 'data-tab="roster"', label: '📑 修課名單' },
       { active: teacherView === 'course' && courseTab === 'settings', act: 'set-course-tab', attrs: 'data-tab="settings"', label: '⚙️ 課程設定' },
       { active: teacherView === 'wellbeing', act: 'sys-wellbeing', attrs: '', label: '💌 問卷管理' },
       { active: teacherView === 'eval', act: 'sys-peer-eval', attrs: '', label: '⚖️ 成績與評分' },
     ];
-    subTabsHtml = items.map(it => `<button type="button" class="wb-subtab${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('');
-  } else if (grp === 'system') {
-    const items = [
+  }
+  if (grp === 'system') {
+    return [
+      { active: teacherView === 'settings', act: 'sys-password', attrs: '', label: '⚙️ 系統設置' },
       { active: teacherView === 'reminders', act: 'sys-reminders', attrs: '', label: '🔔 LINE 與提醒' },
       { active: teacherView === 'bulletin', act: 'sys-bulletin', attrs: '', label: '📢 公佈欄' },
-      { active: teacherView === 'settings', act: 'sys-password', attrs: '', label: '🔑 密碼與安全' },
       { active: teacherView === 'logs', act: 'sys-logs', attrs: '', label: '📜 分組日誌' },
       { active: teacherView === 'system', act: 'sys-system', attrs: '', label: '🖥️ 系統紀錄' },
     ];
-    subTabsHtml = items.map(it => `<button type="button" class="wb-subtab${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('');
   }
+  return [];
+}
 
-  // 第三層精簡列：僅在「問卷管理」或「LINE 與提醒」時顯示子分類切換
-  let thirdTabsHtml = '';
+function teacherThirdTabsHtml(c) {
   if (teacherView === 'wellbeing' && c) {
     const sec = wbSec(c);
     const wbItems = [
@@ -3193,8 +3179,9 @@ function teacherWorkbenchBar(c) {
       ...(c.absenceSurveys || []).map(sv => ({ key: 'abs:' + sv.id, label: absenceTitle(sv) })),
       { key: 'log', label: '問卷日誌' },
     ];
-    thirdTabsHtml = wbItems.map(it => `<button type="button" class="wb-pill${sec === it.key ? ' active' : ''}" data-act="wb-section" data-sec="${esc(it.key)}">${esc(it.label)}</button>`).join('');
-  } else if (teacherView === 'reminders') {
+    return `<div class="workbench-pill-tabs">${wbItems.map(it => `<button type="button" class="wb-pill${sec === it.key ? ' active' : ''}" data-act="wb-section" data-sec="${esc(it.key)}">${esc(it.label)}</button>`).join('')}</div>`;
+  }
+  if (teacherView === 'reminders') {
     const remItems = [
       { key: 'bindings', label: '🔗 綁定統計' },
       { key: 'quota', label: '📊 LINE 額度' },
@@ -3206,27 +3193,49 @@ function teacherWorkbenchBar(c) {
       { key: 'absence', label: '📋 缺曠提醒' },
       { key: 'log', label: '🤖 發送紀錄' },
     ];
-    thirdTabsHtml = remItems.map(it => `<button type="button" class="wb-pill${reminderSection === it.key ? ' active' : ''}" data-act="rem-section" data-sec="${esc(it.key)}">${it.label}</button>`).join('');
+    return `<div class="workbench-pill-tabs">${remItems.map(it => `<button type="button" class="wb-pill${reminderSection === it.key ? ' active' : ''}" data-act="rem-section" data-sec="${esc(it.key)}">${it.label}</button>`).join('')}</div>`;
   }
+  return '';
+}
+
+function teacherWorkbenchBar(c) {
+  const grp = teacherWorkbenchGroup();
+  const generalCourses = state.courses.filter(x => x.id !== state.selfCheckinCourseId);
+  const activeCourse = (c && c.id !== state.selfCheckinCourseId)
+    ? c
+    : (generalCourses.find(x => x.id === lastGeneralCourseId) || generalCourses[0] || null);
+
+  const mainTabs = [
+    { id: 'live', label: '📊 即時看板', hasChildren: false },
+    { id: 'attendance', label: '📋 點名與缺席', hasChildren: true },
+    { id: 'group', label: '👥 分組與問卷', hasChildren: true },
+    { id: 'system', label: '⚙️ 通知與系統', hasChildren: true },
+  ];
 
   return `
-  <div class="workbench-bar">
-    <div class="workbench-top">
-      <div class="workbench-course-picker">
-        <select class="wb-course-select" data-act="wb-pick-course" aria-label="切換課程">
-          ${generalCourses.length
-            ? generalCourses.map(x => `<option value="${esc(x.id)}" ${x.id === activeCourseId ? 'selected' : ''}>${esc(courseLabel(x))}（${x.students.length}人/${x.groups.length}組）</option>`).join('')
-            : '<option value="">尚無課程</option>'}
-        </select>
-        <button type="button" class="btn btn-secondary btn-sm" data-act="new-course" title="新增分組項目">＋新增</button>
-      </div>
-      <div class="workbench-main-tabs" role="tablist">
-        ${mainTabs.map(t => `<button type="button" class="wb-main-tab${grp === t.id ? ' active' : ''}" data-act="wb-main-tab" data-group="${t.id}">${t.label}</button>`).join('')}
-      </div>
-    </div>
-    ${subTabsHtml ? `<div class="workbench-sub-tabs">${subTabsHtml}</div>` : ''}
-    ${thirdTabsHtml ? `<div class="workbench-pill-tabs">${thirdTabsHtml}</div>` : ''}
-  </div>`;
+  <aside class="workbench-sidebar" aria-label="老師後台導覽">
+    <button type="button" class="wb-current-course-badge" data-act="sys-password" title="前往「系統設置」切換或新增班級">
+      <span class="wb-course-badge-title">📍 ${activeCourse ? esc(courseLabel(activeCourse)) : '尚未建立課程'}</span>
+      ${activeCourse ? `<span class="wb-course-badge-meta">${activeCourse.students.length}人 / ${activeCourse.groups.length}組 · 切換</span>` : '<span class="wb-course-badge-meta">點擊前往系統設置</span>'}
+    </button>
+    <nav class="wb-accordion-nav" role="tablist">
+      ${mainTabs.map(t => {
+        const isOpen = grp === t.id;
+        const subItems = (t.hasChildren && isOpen) ? teacherWorkbenchSubItems(t.id) : [];
+        return `
+        <div class="wb-nav-group${isOpen ? ' open' : ''}">
+          <button type="button" class="wb-side-parent${isOpen ? ' active' : ''}" data-act="wb-main-tab" data-group="${t.id}">
+            <span>${t.label}</span>
+            ${t.hasChildren ? `<span class="wb-chevron">${isOpen ? '▾' : '▸'}</span>` : ''}
+          </button>
+          ${subItems.length ? `
+            <div class="wb-side-children">
+              ${subItems.map(it => `<button type="button" class="wb-side-child${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('')}
+            </div>` : ''}
+        </div>`;
+      }).join('')}
+    </nav>
+  </aside>`;
 }
 
 function teacherScreen() {
@@ -3251,7 +3260,8 @@ function teacherScreen() {
   } else {
     main = c ? teacherCourse(c) : teacherNoCourse();
   }
-  return `<div class="workbench-layout">${teacherWorkbenchBar(c)}<main class="workbench-main">${main}</main></div>`;
+  const thirdTabs = teacherThirdTabsHtml(c);
+  return `<div class="workbench-layout">${teacherWorkbenchBar(c)}<main class="workbench-main">${thirdTabs}${main}</main></div>`;
 }
 
 /* ---- 老師後台：系統運行紀錄（每日排程自動清除逾期日誌之執行結果與即將移除提示） ---- */
@@ -5639,8 +5649,25 @@ function b1RosterTable(c) {
 
 function teacherPasswordBlock(c) {
   const leaders = c ? c.students.filter(s => s.isLeader || s.isVice) : [];
+  const generalCourses = state.courses.filter(x => x.id !== state.selfCheckinCourseId);
+  const activeCourseId = (c && c.id !== state.selfCheckinCourseId)
+    ? c.id
+    : (lastGeneralCourseId || (generalCourses[0] && generalCourses[0].id) || '');
 
   return `
+  <div class="teacher-section" style="margin-bottom:1.5rem;">
+    <h2>🏫 班級／課程切換與新增</h2>
+    <div class="workbench-course-picker" style="margin-top:0.5rem;">
+      <select class="wb-course-select" data-act="wb-pick-course" aria-label="切換課程">
+        ${generalCourses.length
+          ? generalCourses.map(x => `<option value="${esc(x.id)}" ${x.id === activeCourseId ? 'selected' : ''}>${esc(courseLabel(x))}（${x.students.length}人/${x.groups.length}組）</option>`).join('')
+          : '<option value="">尚無課程</option>'}
+      </select>
+      <button type="button" class="btn btn-primary btn-sm" data-act="new-course" title="新增分組項目">＋ 新增班級／課程</button>
+    </div>
+    <p class="file-path" style="margin-top:0.5rem;">於此切換目前管理的學年度班級，或建立新的學年度分組項目。</p>
+  </div>
+
   <div class="teacher-section">
     <h2>更改管理者密碼</h2>
     <form data-act="change-password" class="pw-form">
