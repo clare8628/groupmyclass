@@ -7161,7 +7161,7 @@ function exportJSON(c) {
 }
 
 function exportCSV(c) {
-  const rows = [['學號', '姓名', '組別', '角色', '自動分組', '期末考調分', '調分原因說明', '組長加分評定', '組長評語']];
+  const rows = [['學號', '姓名', '組別', '角色', '自動分組', '操行成績調分', '調分原因說明', '組長加分評定', '組長評語']];
   // 依學號排序（支援純數字與文字學號自然排序）
   const sortedStudents = c.students.slice().sort((a, b) =>
     String(a.id).localeCompare(String(b.id), undefined, { numeric: true, sensitivity: 'base' })
@@ -7181,8 +7181,8 @@ function exportCSV(c) {
       s.peerComment || '',
     ]);
   });
-  const csv = '﻿' + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
-  download(csv, `${c.year || 'grouping'}_${c.subject || 'data'}_grading.csv`);
+  const csv = '\ufeff' + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  download(csv, 'text/csv;charset=utf-8', `${c.year || 'grouping'}_${c.subject || 'data'}_grading.csv`);
 }
 
 async function exportLogsCSV(c, category) {
