@@ -2456,7 +2456,7 @@ export async function runAttendanceReminders(db, env, now = Date.now()) {
             for (const l of bound) {
               const text = [
                 `【${courseTitle}】點名提醒`,
-                `第 ${l.groupName} 組 ${l.name} 您好：`,
+                `第 ${l.groupName} 組 ${l.name} 組長您好：`,
                 leaderMsg,
                 `點名系統：https://groupmyclass.clare8628.workers.dev/`,
               ].join('\n');

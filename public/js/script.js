@@ -4887,7 +4887,7 @@ function renderCadreMessagesBlock(c) {
         <textarea name="leaderMessage" rows="3" style="width:100%;padding:0.55rem;font-size:0.9rem;" placeholder="${esc(leaderDefault)}">${esc(leaderPreview)}</textarea>
         <div style="margin-top:0.5rem;font-size:0.82rem;color:var(--text-muted, #64748b);white-space:pre-line;padding:0.5rem 0.7rem;background:var(--bg-card, #fff);border:1px dashed var(--border-light, #cbd5e1);border-radius:4px;"><b>發送預覽：</b>
 【${esc(title)}】點名提醒
-第 1 組 某某某 您好：
+第 1 組 某某某 組長您好：
 ${esc(leaderPreview)}
 點名系統：https://groupmyclass.clare8628.workers.dev/</div>
       </div>

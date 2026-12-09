@@ -986,7 +986,7 @@ export async function handleAction(request, env, db, body) {
         const leaderMsg = (row && row.message && row.message.trim()) || '今日尚未完成組員點名，請儘速登入系統完成點名。';
         text = [
           `【${label}】點名提醒（測試訊息）`,
-          `第 1 組 王大明 您好：`,
+          `第 1 組 王大明 組長您好：`,
           leaderMsg,
           `點名系統：${baseUrl}/`,
         ].join('\n');
