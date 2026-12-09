@@ -3133,7 +3133,7 @@ function teacherSubpageNav(viewTitle, c, subTitle = '', viewKey = teacherView) {
   </div>`;
 }
 
-/* ---- 老師後台：左側手風琴側邊導覽欄（方案 B：父子直覺展開） ---- */
+/* ---- 老師後台：全頂部下拉式總選單＋極簡麵包屑（方案 2） ---- */
 function teacherWorkbenchGroup() {
   if (teacherView === 'attendance' && atdSection === 'progress') return 'live';
   if (teacherView === 'attendance') return 'attendance';
@@ -3141,53 +3141,48 @@ function teacherWorkbenchGroup() {
   return 'system';
 }
 
-function teacherWorkbenchSubItems(grp) {
-  if (grp === 'attendance') {
-    return [
-      { active: atdSection === 'records', act: 'atd-section', attrs: 'data-sec="records"', label: '📅 調閱／修改紀錄' },
-      { active: atdSection === 'sessions', act: 'atd-section', attrs: 'data-sec="sessions"', label: '⏰ 時段設定' },
-      { active: atdSection === 'messages', act: 'atd-section', attrs: 'data-sec="messages"', label: '💬 提醒訊息設定' },
-      { active: atdSection === 'leaderboard', act: 'atd-section', attrs: 'data-sec="leaderboard"', label: '🏆 表現與缺席' },
-      { active: atdSection === 'b1' && b1Section === 'roster', act: 'b1-section', attrs: 'data-sec="roster"', label: '🗣️ 華語B1名單' },
-      { active: atdSection === 'b1' && b1Section === 'selfcheck', act: 'b1-section', attrs: 'data-sec="selfcheck"', label: '📸 華語B1審核' },
-      { active: atdSection === 'log', act: 'atd-section', attrs: 'data-sec="log"', label: '📜 點名日誌' },
+function teacherWorkbenchDropdownHtml(grpId, c) {
+  if (grpId === 'attendance') {
+    const items = [
+      { active: teacherView === 'attendance' && atdSection === 'records', act: 'atd-section', attrs: 'data-sec="records"', label: '📅 調閱／修改紀錄' },
+      { active: teacherView === 'attendance' && atdSection === 'sessions', act: 'atd-section', attrs: 'data-sec="sessions"', label: '⏰ 時段設定' },
+      { active: teacherView === 'attendance' && atdSection === 'messages', act: 'atd-section', attrs: 'data-sec="messages"', label: '💬 提醒訊息設定' },
+      { active: teacherView === 'attendance' && atdSection === 'leaderboard', act: 'atd-section', attrs: 'data-sec="leaderboard"', label: '🏆 表現與缺席' },
+      { active: teacherView === 'attendance' && atdSection === 'b1' && b1Section === 'roster', act: 'b1-section', attrs: 'data-sec="roster"', label: '🗣️ 華語B1名單' },
+      { active: teacherView === 'attendance' && atdSection === 'b1' && b1Section === 'selfcheck', act: 'b1-section', attrs: 'data-sec="selfcheck"', label: '📸 華語B1審核' },
+      { active: teacherView === 'attendance' && atdSection === 'log', act: 'atd-section', attrs: 'data-sec="log"', label: '📜 點名日誌' },
     ];
+    return items.map(it => `<button type="button" class="wb-dd-item${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('');
   }
-  if (grp === 'group') {
-    return [
+  if (grpId === 'group') {
+    const coreItems = [
       { active: teacherView === 'course' && courseTab === 'groups', act: 'set-course-tab', attrs: 'data-tab="groups"', label: '👥 分組與組員' },
       { active: teacherView === 'course' && courseTab === 'roster', act: 'set-course-tab', attrs: 'data-tab="roster"', label: '📑 修課名單' },
       { active: teacherView === 'course' && courseTab === 'settings', act: 'set-course-tab', attrs: 'data-tab="settings"', label: '⚙️ 課程設定' },
-      { active: teacherView === 'wellbeing', act: 'sys-wellbeing', attrs: '', label: '💌 問卷管理' },
       { active: teacherView === 'eval', act: 'sys-peer-eval', attrs: '', label: '⚖️ 成績與評分' },
     ];
-  }
-  if (grp === 'system') {
-    return [
-      { active: teacherView === 'settings', act: 'sys-password', attrs: '', label: '⚙️ 系統設置' },
-      { active: teacherView === 'reminders', act: 'sys-reminders', attrs: '', label: '🔔 LINE 與提醒' },
-      { active: teacherView === 'bulletin', act: 'sys-bulletin', attrs: '', label: '📢 公佈欄' },
-      { active: teacherView === 'logs', act: 'sys-logs', attrs: '', label: '📜 分組日誌' },
-      { active: teacherView === 'system', act: 'sys-system', attrs: '', label: '🖥️ 系統紀錄' },
-    ];
-  }
-  return [];
-}
-
-function teacherThirdTabsHtml(c) {
-  if (teacherView === 'wellbeing' && c) {
-    const sec = wbSec(c);
-    const wbItems = [
+    const sec = c ? wbSec(c) : 'cards';
+    const wbItems = c ? [
       { key: 'cards', label: '問卷卡片排列' },
       { key: 'care-config', label: '生活關懷設定' },
       ...(c.careSurveys || []).map(b => ({ key: 'care:' + b.id, label: careTitle({ careSubtitle: b.subtitle }) })),
       { key: 'abs-config', label: '缺曠調查設定' },
       ...(c.absenceSurveys || []).map(sv => ({ key: 'abs:' + sv.id, label: absenceTitle(sv) })),
       { key: 'log', label: '問卷日誌' },
-    ];
-    return `<div class="workbench-pill-tabs">${wbItems.map(it => `<button type="button" class="wb-pill${sec === it.key ? ' active' : ''}" data-act="wb-section" data-sec="${esc(it.key)}">${esc(it.label)}</button>`).join('')}</div>`;
+    ] : [{ key: 'cards', label: '問卷管理' }];
+    return `
+      ${coreItems.map(it => `<button type="button" class="wb-dd-item${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('')}
+      <div class="wb-dd-divider">💌 問卷管理</div>
+      ${wbItems.map(it => `<button type="button" class="wb-dd-item${teacherView === 'wellbeing' && sec === it.key ? ' active' : ''}" data-act="wb-section" data-sec="${esc(it.key)}">${esc(it.label)}</button>`).join('')}
+    `;
   }
-  if (teacherView === 'reminders') {
+  if (grpId === 'system') {
+    const sysItems = [
+      { active: teacherView === 'settings', act: 'sys-password', attrs: '', label: '⚙️ 系統設置（班級／密碼）' },
+      { active: teacherView === 'bulletin', act: 'sys-bulletin', attrs: '', label: '📢 公佈欄' },
+      { active: teacherView === 'logs', act: 'sys-logs', attrs: '', label: '📜 分組日誌' },
+      { active: teacherView === 'system', act: 'sys-system', attrs: '', label: '🖥️ 系統紀錄' },
+    ];
     const remItems = [
       { key: 'bindings', label: '🔗 綁定統計' },
       { key: 'quota', label: '📊 LINE 額度' },
@@ -3199,9 +3194,57 @@ function teacherThirdTabsHtml(c) {
       { key: 'absence', label: '📋 缺曠提醒' },
       { key: 'log', label: '🤖 發送紀錄' },
     ];
-    return `<div class="workbench-pill-tabs">${remItems.map(it => `<button type="button" class="wb-pill${reminderSection === it.key ? ' active' : ''}" data-act="rem-section" data-sec="${esc(it.key)}">${it.label}</button>`).join('')}</div>`;
+    return `
+      ${sysItems.map(it => `<button type="button" class="wb-dd-item${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('')}
+      <div class="wb-dd-divider">🔔 LINE 與提醒</div>
+      ${remItems.map(it => `<button type="button" class="wb-dd-item${teacherView === 'reminders' && reminderSection === it.key ? ' active' : ''}" data-act="rem-section" data-sec="${esc(it.key)}">${it.label}</button>`).join('')}
+    `;
   }
   return '';
+}
+
+function teacherBreadcrumbText(c) {
+  const grp = teacherWorkbenchGroup();
+  if (grp === 'live') return ['📊 即時看板'];
+  if (grp === 'attendance') {
+    const map = {
+      records: '📅 調閱／修改紀錄',
+      sessions: '⏰ 時段設定',
+      messages: '💬 提醒訊息設定',
+      leaderboard: '🏆 表現與缺席',
+      b1: b1Section === 'selfcheck' ? '📸 華語B1審核' : '🗣️ 華語B1名單',
+      log: '📜 點名日誌',
+    };
+    return ['📋 點名與缺席', map[atdSection] || '點名管理'];
+  }
+  if (grp === 'group') {
+    if (teacherView === 'eval') return ['👥 分組與問卷', '⚖️ 成績與評分'];
+    if (teacherView === 'wellbeing') {
+      const sec = c ? wbSec(c) : 'cards';
+      const wbMap = { cards: '問卷卡片排列', 'care-config': '生活關懷設定', 'abs-config': '缺曠調查設定', log: '問卷日誌' };
+      let sub = wbMap[sec] || '問卷管理';
+      if (c && sec.startsWith('care:')) {
+        const b = (c.careSurveys || []).find(x => 'care:' + x.id === sec);
+        if (b) sub = careTitle({ careSubtitle: b.subtitle });
+      } else if (c && sec.startsWith('abs:')) {
+        const sv = (c.absenceSurveys || []).find(x => 'abs:' + x.id === sec);
+        if (sv) sub = absenceTitle(sv);
+      }
+      return ['👥 分組與問卷', '💌 問卷管理', sub];
+    }
+    const tabMap = { groups: '👥 分組與組員', roster: '📑 修課名單', settings: '⚙️ 課程設定' };
+    return ['👥 分組與問卷', tabMap[courseTab] || '👥 分組與組員'];
+  }
+  if (teacherView === 'reminders') {
+    const remMap = {
+      bindings: '🔗 綁定統計', quota: '📊 LINE 額度', aidguide: '🤖 加好友教學',
+      messages: '💬 訊息設定', atd: '⏰ 點名提醒', b1: '🗣️ B1 提醒',
+      care: '📋 關懷提醒', absence: '📋 缺曠提醒', log: '🤖 發送紀錄',
+    };
+    return ['⚙️ 通知與系統', '🔔 LINE 與提醒', remMap[reminderSection] || 'LINE 與提醒'];
+  }
+  const sysMap = { settings: '⚙️ 系統設置', bulletin: '📢 公佈欄', logs: '📜 分組日誌', system: '🖥️ 系統紀錄' };
+  return ['⚙️ 通知與系統', sysMap[teacherView] || '系統管理'];
 }
 
 function teacherWorkbenchBar(c) {
@@ -3217,36 +3260,42 @@ function teacherWorkbenchBar(c) {
     { id: 'group', label: '👥 分組與問卷', hasChildren: true },
     { id: 'system', label: '⚙️ 通知與系統', hasChildren: true },
   ];
+  const crumbs = teacherBreadcrumbText(c);
 
   return `
-  <aside class="workbench-sidebar${sidebarCollapsed ? ' collapsed' : ''}" aria-label="老師後台導覽">
-    <div class="wb-sidebar-tools">
-      <button type="button" class="wb-collapse-btn" data-act="toggle-sidebar" title="${sidebarCollapsed ? '展開側邊導覽欄' : '收合側邊導覽欄，擴大右側表格空間'}">${sidebarCollapsed ? '▶ 展開選單' : '◀ 收合選單'}</button>
-      ${!sidebarCollapsed ? `<button type="button" class="theme-toggle-btn" data-act="toggle-theme" title="切換淺色／深色主題">${uiTheme === 'dark' ? '☀️' : '🌙'}</button>` : ''}
+  <header class="workbench-topbar" aria-label="老師後台導覽">
+    <div class="wb-topbar-row">
+      <nav class="wb-dd-nav" role="menubar">
+        ${mainTabs.map(t => {
+          const isActive = grp === t.id;
+          if (!t.hasChildren) {
+            return `<button type="button" class="wb-dd-trigger${isActive ? ' active' : ''}" data-act="wb-main-tab" data-group="${t.id}">${t.label}</button>`;
+          }
+          return `
+          <div class="wb-dd-wrap">
+            <button type="button" class="wb-dd-trigger${isActive ? ' active' : ''}" data-act="wb-main-tab" data-group="${t.id}">
+              <span>${t.label}</span><span class="wb-dd-caret">▾</span>
+            </button>
+            <div class="wb-dd-menu" role="menu">
+              ${teacherWorkbenchDropdownHtml(t.id, c)}
+            </div>
+          </div>`;
+        }).join('')}
+      </nav>
+      <div class="wb-topbar-right">
+        <button type="button" class="wb-top-course-pill" data-act="sys-password" title="前往「系統設置」切換或新增班級">
+          📍 ${activeCourse ? `${esc(courseLabel(activeCourse))}（${activeCourse.students.length}人/${activeCourse.groups.length}組）` : '尚未建立課程'}
+        </button>
+        <button type="button" class="theme-toggle-btn" data-act="toggle-theme" title="切換淺色／深色主題">${uiTheme === 'dark' ? '☀️ 淺色' : '🌙 深色'}</button>
+      </div>
     </div>
-    ${!sidebarCollapsed ? `
-    <button type="button" class="wb-current-course-badge" data-act="sys-password" title="前往「系統設置」切換或新增班級">
-      <span class="wb-course-badge-title">📍 ${activeCourse ? esc(courseLabel(activeCourse)) : '尚未建立課程'}</span>
-      ${activeCourse ? `<span class="wb-course-badge-meta">${activeCourse.students.length}人 / ${activeCourse.groups.length}組 · 切換</span>` : '<span class="wb-course-badge-meta">點擊前往系統設置</span>'}
-    </button>
-    <nav class="wb-accordion-nav" role="tablist">
-      ${mainTabs.map(t => {
-        const isOpen = grp === t.id;
-        const subItems = (t.hasChildren && isOpen) ? teacherWorkbenchSubItems(t.id) : [];
-        return `
-        <div class="wb-nav-group${isOpen ? ' open' : ''}">
-          <button type="button" class="wb-side-parent${isOpen ? ' active' : ''}" data-act="wb-main-tab" data-group="${t.id}">
-            <span>${t.label}</span>
-            ${t.hasChildren ? `<span class="wb-chevron">${isOpen ? '▾' : '▸'}</span>` : ''}
-          </button>
-          ${subItems.length ? `
-            <div class="wb-side-children">
-              ${subItems.map(it => `<button type="button" class="wb-side-child${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('')}
-            </div>` : ''}
-        </div>`;
-      }).join('')}
-    </nav>` : ''}
-  </aside>`;
+    <div class="wb-breadcrumb-strip">
+      ${crumbs.map((seg, i) => i === crumbs.length - 1
+        ? `<span class="wb-crumb-current">${esc(seg)}</span>`
+        : `<span class="wb-crumb-item">${esc(seg)}</span><span class="wb-crumb-sep">/</span>`
+      ).join('')}
+    </div>
+  </header>`;
 }
 
 function teacherScreen() {
@@ -3271,8 +3320,7 @@ function teacherScreen() {
   } else {
     main = c ? teacherCourse(c) : teacherNoCourse();
   }
-  const thirdTabs = teacherThirdTabsHtml(c);
-  return `<div class="workbench-layout">${teacherWorkbenchBar(c)}<main class="workbench-main">${thirdTabs}${main}</main></div>`;
+  return `<div class="workbench-layout top-nav-mode">${teacherWorkbenchBar(c)}<main class="workbench-main">${main}</main></div>`;
 }
 
 /* ---- 老師後台：系統運行紀錄（每日排程自動清除逾期日誌之執行結果與即將移除提示） ---- */

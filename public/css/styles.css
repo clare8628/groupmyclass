@@ -3992,3 +3992,184 @@ table.roster tbody tr:hover {
 [data-theme="dark"] .vn-sub {
   color: var(--text-faint) !important;
 }
+
+
+/* ==========================================================================
+   老師後台方案 2：全頂部下拉式總選單（Dropdown）＋極簡麵包屑＋全寬內容區
+   ========================================================================== */
+.workbench-layout.top-nav-mode {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.9rem !important;
+  width: 100% !important;
+}
+
+.workbench-topbar {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  position: relative;
+  z-index: 40;
+}
+
+.wb-topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.wb-dd-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.wb-dd-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.wb-dd-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card-subtle);
+  color: var(--text-main);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.wb-dd-trigger:hover {
+  background: var(--color-terracotta-soft);
+  border-color: var(--color-terracotta);
+  color: var(--color-terracotta);
+}
+
+.wb-dd-trigger.active {
+  background: var(--color-terracotta);
+  border-color: var(--color-terracotta);
+  color: var(--text-inverse);
+}
+
+.wb-dd-caret {
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+
+.wb-dd-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 220px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 0.4rem;
+  padding-top: 0.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 10px 28px rgba(34, 32, 30, 0.14);
+  flex-direction: column;
+  gap: 0.18rem;
+  z-index: 60;
+}
+
+.wb-dd-wrap:hover > .wb-dd-menu,
+.wb-dd-wrap:focus-within > .wb-dd-menu {
+  display: flex;
+}
+
+.wb-dd-item {
+  width: 100%;
+  text-align: left;
+  padding: 0.44rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.wb-dd-item:hover {
+  background: var(--color-terracotta-soft);
+  color: var(--color-terracotta);
+}
+
+.wb-dd-item.active {
+  background: var(--color-terracotta-soft);
+  border-color: var(--color-terracotta);
+  color: var(--color-terracotta);
+  font-weight: 700;
+}
+
+.wb-dd-divider {
+  margin: 0.35rem 0.25rem 0.15rem;
+  padding-top: 0.35rem;
+  border-top: 1px dashed var(--border-light);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-faint);
+  letter-spacing: 0.03em;
+}
+
+.wb-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.wb-top-course-pill {
+  padding: 0.36rem 0.72rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card-subtle);
+  color: var(--text-main);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.wb-top-course-pill:hover {
+  background: var(--color-terracotta-soft);
+  border-color: var(--color-terracotta);
+  color: var(--color-terracotta);
+}
+
+.wb-breadcrumb-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border-light);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.wb-crumb-sep {
+  color: var(--text-faint);
+}
+
+.wb-crumb-current {
+  color: var(--color-terracotta);
+  font-weight: 700;
+}
