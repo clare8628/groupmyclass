@@ -6,7 +6,7 @@ const CURRENT_KEY = 'groupmyclass_current_course';   // 僅記住「目前檢視
 const PREVIEW_KEY = 'groupmyclass_teacher_preview_mode'; // 記住老師切換之視角模式，重新整理不遺失
 const TEACHER_VIEW_KEY = 'groupmyclass_teacher_view'; // 記住老師後台目前檢視功能頁面，重新整理不遺失
 
-const TEACHER_HASH_VIEWS = ['teacher-attendance', 'logs', 'eval', 'settings', 'course', 'wellbeing', 'system', 'reminders', 'bulletin'];
+const TEACHER_HASH_VIEWS = ['teacher-attendance', 'logs', 'eval', 'settings', 'course', 'wellbeing', 'system', 'reminders', 'bulletin', 'layout'];
 const REMINDER_SECTIONS = ['bindings', 'quota', 'aidguide', 'messages', 'atd', 'b1', 'care', 'absence', 'log'];
 
 function parseViewFromHash() {
@@ -92,11 +92,11 @@ function fixB1Course() {
 function getInitialTeacherView() {
   const parsed = parseViewFromHash();
   if (parsed && parsed.type === 'teacher') return parsed.view;
-  if (window.history.state && window.history.state.teacherView && ['attendance', 'logs', 'eval', 'settings', 'course', 'wellbeing', 'system', 'bulletin', 'reminders'].includes(window.history.state.teacherView)) {
+  if (window.history.state && window.history.state.teacherView && ['attendance', 'logs', 'eval', 'settings', 'course', 'wellbeing', 'system', 'bulletin', 'reminders', 'layout'].includes(window.history.state.teacherView)) {
     return window.history.state.teacherView;
   }
   const saved = localStorage.getItem(TEACHER_VIEW_KEY);
-  if (saved && ['attendance', 'logs', 'eval', 'settings', 'course', 'wellbeing', 'system', 'bulletin', 'reminders'].includes(saved)) {
+  if (saved && ['attendance', 'logs', 'eval', 'settings', 'course', 'wellbeing', 'system', 'bulletin', 'reminders', 'layout'].includes(saved)) {
     return saved;
   }
   return 'attendance';
@@ -126,6 +126,7 @@ let state = {
   menuTitles: {},
   bulletinPageSize: 10,
   defaultCourseId: '',
+  publicDashboardLayout: null,
   lineConfigured: false,
   selfCheckinCourseId: null,  // 華語B1輔導課修課點名之固定課程 id，由後端回傳（見點名管理「華語B1輔導課修課點名」專項）
   allGroupId: '',             // LINE 群組 ID(全體)，由後端回傳（見提醒管理「LINE 群組 ID 設定」）
@@ -337,6 +338,7 @@ function apply(data) {
   if (data.selfCheckinCourseId !== undefined) state.selfCheckinCourseId = data.selfCheckinCourseId;
   if (state.session && state.session.role === 'student') state.currentId = state.session.courseId;
   if (data.defaultCourseId !== undefined) state.defaultCourseId = data.defaultCourseId;
+  if (data.publicDashboardLayout !== undefined) state.publicDashboardLayout = data.publicDashboardLayout;
   if (data.allGroupId !== undefined) state.allGroupId = data.allGroupId;
   if (!state.courses.some(c => c.id === state.currentId)) {
     // 預設課程：後台指定者優先；否則取第一門公開課程（排除自主點名專區）
@@ -1983,35 +1985,128 @@ function renderSubsystemLauncherCards(c) {
 /* ---- 預設中央主要顯示區域：首頁 ---- */
 function renderPublicDashboard(c) {
   // 組長／副組長登入後只可看到自己小組的缺席排行榜，不得出現其他組成員
-  const s = me();
-  const myGroup = (s && (s.isLeader || s.isVice) && s.groupId) ? c.groups.find(x => x.id === s.groupId) : null;
+  const layout = getDashboardLayout();
+  const renderedSlots = layout.slots.map((slotKeys, idx) => {
+    const inner = (slotKeys || []).map(k => renderDashboardWidget(k, c)).filter(Boolean).join('');
+    if (!inner) return '';
+    return `<div class="monitoring-block quad-slot quad-slot-${idx + 1}">${inner}</div>`;
+  }).filter(Boolean);
+
   return `
   <div class="public-dashboard-content">
-    <!-- 中央核心即時監控：組員缺席排行榜 ＆ 未完成問卷名單 -->
-    <div class="dashboard-monitoring-grid">
-      <div class="monitoring-block monitoring-block-e">
-      ${renderAbsenceLeaderboardCard(c, myGroup ? {
-        title: `${myGroup.name} 組員缺席排行榜`,
-        subTitle: 'Bảng xếp hạng vắng mặt của nhóm',
-        filterMates: members(c, myGroup.id),
-        scopeAct: 'public-attendance-stat-scope',
-        currentScope: publicAttendanceStatScope,
-        limit: 15,
-        isPublicFlow: true
-      } : {
-        title: '組員缺席排行榜',
-        subTitle: 'Bảng xếp hạng vắng mặt',
-        scopeAct: 'public-attendance-stat-scope',
-        currentScope: publicAttendanceStatScope,
-        limit: 15,
-        isPublicFlow: true
-      })}
-      </div>
-      <div class="monitoring-block monitoring-block-f">
-      ${(() => { const l = surveyCardList(c, true); return l.filter(x => x.type === 'care').map(x => renderUncompletedSurveysCard(c, x.b)).concat(l.filter(x => x.type !== 'care').map(x => renderAbsenceUncompletedCard(c, x.sv))).join(''); })()}
-      </div>
+    <div class="dashboard-quad-grid${renderedSlots.length === 1 ? ' single-col' : ''}">
+      ${renderedSlots.join('')}
     </div>
   </div>`;
+}
+
+/* ---- 前台 2×2 四區塊元件庫與渲染 ---- */
+const DASHBOARD_WIDGET_CATALOG = [
+  { key: 'absence_leaderboard', icon: '🏆', title: '組員缺席排行榜', desc: '顯示缺席排行（組長登入僅見本組）' },
+  { key: 'care_surveys', icon: '💌', title: '生活關懷問卷（未完成名單）', desc: '顯示尚未填寫生活關懷問卷的學生名單' },
+  { key: 'absence_surveys', icon: '📋', title: '缺曠原因調查（未完成名單）', desc: '顯示尚未完成缺曠原因調查的學生名單' },
+  { key: 'today_attendance', icon: '📊', title: '今日各組點名進度', desc: '顯示今日已完成與尚未點名的組別狀態' },
+  { key: 'class_summary', icon: '📈', title: '班級分組概況摘要', desc: '顯示全班人數、分組進度與分組截止時間' },
+  { key: 'course_notice', icon: '📢', title: '課程注意事項／評分規定', desc: '顯示本課程之公告注意事項與評分規則' },
+];
+const DEFAULT_DASHBOARD_SLOTS = [['absence_leaderboard'], ['care_surveys', 'absence_surveys'], [], []];
+
+function getDashboardLayout() {
+  const raw = state.publicDashboardLayout && Array.isArray(state.publicDashboardLayout.slots)
+    ? state.publicDashboardLayout.slots
+    : DEFAULT_DASHBOARD_SLOTS;
+  return { slots: [0, 1, 2, 3].map(i => Array.isArray(raw[i]) ? raw[i].slice() : []) };
+}
+
+function renderDashboardWidget(key, c) {
+  if (!c) return '';
+  if (key === 'absence_leaderboard') {
+    const s = me();
+    const myGroup = (s && (s.isLeader || s.isVice) && s.groupId) ? c.groups.find(x => x.id === s.groupId) : null;
+    return renderAbsenceLeaderboardCard(c, myGroup ? {
+      title: `${myGroup.name} 組員缺席排行榜`,
+      subTitle: 'Bảng xếp hạng vắng mặt của nhóm',
+      filterMates: members(c, myGroup.id),
+      scopeAct: 'public-attendance-stat-scope',
+      currentScope: publicAttendanceStatScope,
+      limit: 15,
+      isPublicFlow: true
+    } : {
+      title: '組員缺席排行榜',
+      subTitle: 'Bảng xếp hạng vắng mặt',
+      scopeAct: 'public-attendance-stat-scope',
+      currentScope: publicAttendanceStatScope,
+      limit: 15,
+      isPublicFlow: true
+    });
+  }
+  if (key === 'care_surveys') {
+    const l = surveyCardList(c, true).filter(x => x.type === 'care');
+    return l.map(x => renderUncompletedSurveysCard(c, x.b)).join('');
+  }
+  if (key === 'absence_surveys') {
+    const l = surveyCardList(c, true).filter(x => x.type !== 'care');
+    return l.map(x => renderAbsenceUncompletedCard(c, x.sv)).join('');
+  }
+  if (key === 'today_attendance') {
+    const today = todayDateStr();
+    const sessions = (c.attendanceSessions || []).filter(x => x.date === today);
+    const records = c.attendanceRecords || [];
+    const sIds = new Set(sessions.map(x => x.id));
+    const doneGroups = new Set();
+    records.forEach(r => { if (sIds.has(r.sessionId) && r.groupId) doneGroups.add(r.groupId); });
+    const totalGroups = c.groups.length;
+    const pendingGroups = c.groups.filter(g => !doneGroups.has(g.id));
+    return `
+    <div class="uncompleted-surveys-box">
+      <div class="uncompleted-surveys-header">
+        <div style="display:flex;align-items:center;gap:0.4rem;">
+          <span>📊</span><b>今日各組點名進度（${esc(today)}）</b>
+        </div>
+        <span class="meta-pill">${doneGroups.size} / ${totalGroups} 組已完成</span>
+      </div>
+      ${pendingGroups.length
+        ? `<p style="font-size:0.86rem;color:var(--text-muted);margin:0.5rem 0 0.4rem;">尚未完成點名組別：</p>
+           <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+             ${pendingGroups.map(g => `<span class="meta-pill" style="background:var(--color-terracotta-soft);color:var(--color-terracotta);">${esc(g.name)}</span>`).join('')}
+           </div>`
+        : `<p style="font-size:0.88rem;color:var(--color-matcha);font-weight:600;margin-top:0.5rem;">✅ 今日所有組別皆已完成點名！</p>`}
+    </div>`;
+  }
+  if (key === 'class_summary') {
+    const total = c.students.length;
+    const assigned = c.students.filter(s => s.groupId).length;
+    const unassignedCount = total - assigned;
+    return `
+    <div class="uncompleted-surveys-box">
+      <div class="uncompleted-surveys-header">
+        <div style="display:flex;align-items:center;gap:0.4rem;">
+          <span>📈</span><b>班級分組概況摘要</b>
+        </div>
+        <span class="meta-pill">${esc(courseLabel(c))}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.6rem;margin-top:0.65rem;text-align:center;">
+        <div style="padding:0.6rem;background:var(--bg-card-subtle);border-radius:6px;"><div style="font-size:0.78rem;color:var(--text-muted);">全班人數</div><div style="font-size:1.25rem;font-weight:700;font-family:var(--font-mono);">${total}</div></div>
+        <div style="padding:0.6rem;background:var(--bg-card-subtle);border-radius:6px;"><div style="font-size:0.78rem;color:var(--text-muted);">組數</div><div style="font-size:1.25rem;font-weight:700;font-family:var(--font-mono);">${c.groups.length}</div></div>
+        <div style="padding:0.6rem;background:var(--bg-card-subtle);border-radius:6px;"><div style="font-size:0.78rem;color:var(--text-muted);">未分組</div><div style="font-size:1.25rem;font-weight:700;font-family:var(--font-mono);">${unassignedCount}</div></div>
+      </div>
+      ${c.deadline ? `<p style="font-size:0.82rem;color:var(--text-muted);margin-top:0.6rem;">⏳ 分組截止：${esc(formatDeadline(c.deadline))} ${deadlinePassed(c) ? '（已截止）' : '（進行中）'}</p>` : ''}
+    </div>`;
+  }
+  if (key === 'course_notice') {
+    const maxB = Number(c.maxBonus) > 0 ? Number(c.maxBonus) : 10;
+    const text = (c.notice !== undefined && c.notice !== null && String(c.notice).trim()) ? c.notice : defaultNotice(maxB);
+    return `
+    <div class="uncompleted-surveys-box">
+      <div class="uncompleted-surveys-header">
+        <div style="display:flex;align-items:center;gap:0.4rem;">
+          <span>📢</span><b>課程注意事項／評分規定</b>
+        </div>
+      </div>
+      <div style="white-space:pre-line;font-size:0.86rem;line-height:1.65;color:var(--text-main);margin-top:0.5rem;">${esc(text)}</div>
+    </div>`;
+  }
+  return '';
 }
 
 /* ---- 核心監控卡片：缺曠原因調查（各批次）未完成名單，標題隨問卷副標題變動 ---- */
@@ -3191,6 +3286,7 @@ function teacherWorkbenchDropdownHtml(grpId, c) {
   if (grpId === 'system') {
     const sysItems = [
       { active: teacherView === 'settings', act: 'sys-password', attrs: '', label: '⚙️ 系統設置（班級／密碼）' },
+      { active: teacherView === 'layout', act: 'sys-layout', attrs: '', label: '🧩 版面安排（前台四區塊）' },
       { active: teacherView === 'bulletin', act: 'sys-bulletin', attrs: '', label: '📢 公佈欄' },
       { active: teacherView === 'logs', act: 'sys-logs', attrs: '', label: '📜 分組日誌' },
       { active: teacherView === 'system', act: 'sys-system', attrs: '', label: '🖥️ 系統紀錄' },
@@ -3240,7 +3336,7 @@ function teacherBreadcrumbText(c) {
     };
     return ['🔔 通知', remMap[reminderSection] || 'LINE 與提醒'];
   }
-  const sysMap = { settings: '⚙️ 系統設置', bulletin: '📢 公佈欄', logs: '📜 分組日誌', system: '🖥️ 系統紀錄' };
+  const sysMap = { settings: '⚙️ 系統設置', layout: '🧩 版面安排', bulletin: '📢 公佈欄', logs: '📜 分組日誌', system: '🖥️ 系統紀錄' };
   return ['⚙️ 系統', sysMap[teacherView] || '系統管理'];
 }
 
@@ -3302,6 +3398,8 @@ function teacherScreen() {
   let main;
   if (teacherView === 'settings') {
     main = teacherPasswordBlock(c);
+  } else if (teacherView === 'layout') {
+    main = teacherLayoutBlock();
   } else if (teacherView === 'eval') {
     main = teacherPeerEvalBlock(c);
   } else if (teacherView === 'logs') {
@@ -3320,6 +3418,125 @@ function teacherScreen() {
     main = c ? teacherCourse(c) : teacherNoCourse();
   }
   return `<div class="workbench-layout top-nav-mode">${teacherWorkbenchBar(c)}<main class="workbench-main">${main}</main></div>`;
+}
+
+/* ---- 老師後台：前台四區塊版面安排（支援拖曳＋選單點選新增／搬移／排序／移除） ---- */
+let layoutDraft = null;
+let layoutDirty = false;
+let draggingWidgetKey = null;
+
+function ensureLayoutDraft() {
+  if (!layoutDraft) {
+    layoutDraft = getDashboardLayout();
+    layoutDirty = false;
+  }
+  return layoutDraft;
+}
+
+function layoutRemoveWidget(slots, key) {
+  for (let i = 0; i < 4; i++) {
+    slots[i] = slots[i].filter(k => k !== key);
+  }
+}
+
+function layoutPlaceWidget(key, slotIdx, beforeKey = null) {
+  const draft = ensureLayoutDraft();
+  layoutRemoveWidget(draft.slots, key);
+  const target = draft.slots[slotIdx];
+  if (!target) return;
+  if (beforeKey && target.includes(beforeKey)) {
+    target.splice(target.indexOf(beforeKey), 0, key);
+  } else {
+    target.push(key);
+  }
+  layoutDirty = true;
+}
+
+function teacherLayoutBlock() {
+  const draft = ensureLayoutDraft();
+  const placedSet = new Set(draft.slots.flat());
+  const unplaced = DASHBOARD_WIDGET_CATALOG.filter(w => !placedSet.has(w.key));
+  const slotNames = ['區塊 1（左上）', '區塊 2（右上）', '區塊 3（左下）', '區塊 4（右下）'];
+  const widgetByKey = Object.fromEntries(DASHBOARD_WIDGET_CATALOG.map(w => [w.key, w]));
+
+  return `
+  <div class="teacher-section layout-editor-wrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.65rem;">
+      <h2 style="margin:0;">🧩 前台主畫面版面安排（2×2 四區塊）</h2>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+        ${layoutDirty ? '<span class="meta-pill" style="background:var(--color-terracotta-soft);color:var(--color-terracotta);">● 尚有未儲存變更</span>' : ''}
+        <button type="button" class="btn btn-primary btn-sm" data-act="layout-save">💾 儲存版面配置</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-act="layout-reset">↺ 恢復預設</button>
+      </div>
+    </div>
+    <p class="file-path" style="margin-bottom:1rem;">可用<b>滑鼠拖曳</b>或透過<b>選單點選</b>，自由新增、移除、跨區搬移或排序前台下方 2×2 四個區塊的顯示項目（空白區塊在前台會自動隱藏）。</p>
+
+    <div class="layout-pool-box">
+      <div class="layout-pool-title">📦 可用項目池（拖曳至下方任一區塊，或點選右側選單加入）</div>
+      <div class="layout-pool-list">
+        ${DASHBOARD_WIDGET_CATALOG.map(w => {
+          const isPlaced = placedSet.has(w.key);
+          const placedSlotIdx = draft.slots.findIndex(arr => arr.includes(w.key));
+          return `
+          <div class="layout-widget-chip${isPlaced ? ' placed' : ''}" draggable="true" data-layout-widget="${esc(w.key)}">
+            <div class="lw-info">
+              <span class="lw-grip" title="拖曳放置">⋮⋮</span>
+              <div>
+                <div class="lw-title">${w.icon} ${esc(w.title)}</div>
+                <div class="lw-desc">${esc(w.desc)}</div>
+              </div>
+            </div>
+            <div class="lw-actions">
+              ${isPlaced
+                ? `<span class="meta-pill" style="font-size:0.74rem;">已放於區塊 ${placedSlotIdx + 1}</span>`
+                : `<select class="layout-mini-select" data-act="layout-add-from-pool" data-widget="${esc(w.key)}" aria-label="加入區塊">
+                     <option value="">＋ 加入至…</option>
+                     ${slotNames.map((nm, idx) => `<option value="${idx}">${nm}</option>`).join('')}
+                   </select>`}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="layout-quad-canvas">
+      ${[0, 1, 2, 3].map(slotIdx => {
+        const items = draft.slots[slotIdx] || [];
+        return `
+        <div class="layout-slot-box" data-layout-slot="${slotIdx}">
+          <div class="layout-slot-head">
+            <b>${slotNames[slotIdx]}</b>
+            <select class="layout-mini-select" data-act="layout-slot-add" data-slot="${slotIdx}" aria-label="新增項目到此區塊">
+              <option value="">＋ 新增項目…</option>
+              ${unplaced.length
+                ? unplaced.map(w => `<option value="${esc(w.key)}">${w.icon} ${esc(w.title)}</option>`).join('')
+                : '<option value="" disabled>（所有項目皆已配置）</option>'}
+            </select>
+          </div>
+          <div class="layout-slot-body" data-layout-slot="${slotIdx}">
+            ${items.length ? items.map((k, itemIdx) => {
+              const w = widgetByKey[k] || { icon: '📌', title: k, desc: '' };
+              return `
+              <div class="layout-placed-card" draggable="true" data-layout-widget="${esc(k)}" data-layout-slot="${slotIdx}">
+                <div class="lp-main">
+                  <span class="lw-grip" title="拖曳移動或排序">⋮⋮</span>
+                  <span class="lp-title">${w.icon} ${esc(w.title)}</span>
+                </div>
+                <div class="lp-controls">
+                  <select class="layout-mini-select" data-act="layout-move-widget" data-widget="${esc(k)}" title="移至其他區塊">
+                    ${slotNames.map((nm, sIdx) => `<option value="${sIdx}" ${sIdx === slotIdx ? 'selected' : ''}>區塊 ${sIdx + 1}</option>`).join('')}
+                  </select>
+                  <button type="button" class="lp-icon-btn" data-act="layout-step-widget" data-widget="${esc(k)}" data-slot="${slotIdx}" data-dir="-1" title="上移" ${itemIdx === 0 ? 'disabled' : ''}>↑</button>
+                  <button type="button" class="lp-icon-btn" data-act="layout-step-widget" data-widget="${esc(k)}" data-slot="${slotIdx}" data-dir="1" title="下移" ${itemIdx === items.length - 1 ? 'disabled' : ''}>↓</button>
+                  <button type="button" class="lp-icon-btn danger" data-act="layout-remove-widget" data-widget="${esc(k)}" title="從前台移除">✕</button>
+                </div>
+              </div>`;
+            }).join('') : `<div class="layout-slot-empty">拖曳項目至此，或從右上選單新增<br><small>（留空則前台自動隱藏）</small></div>`}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
 }
 
 /* ---- 老師後台：系統運行紀錄（每日排程自動清除逾期日誌之執行結果與即將移除提示） ---- */
@@ -8314,6 +8531,50 @@ function setTeacherView(newView, courseId = null, pushHistory = true) {
   }
   if (a === 'sys-bulletin') { return setTeacherView('bulletin'); }
   if (a === 'sys-system') { return setTeacherView('system'); }
+  if (a === 'sys-layout') {
+    layoutDraft = getDashboardLayout();
+    layoutDirty = false;
+    return setTeacherView('layout');
+  }
+  if (a === 'layout-remove-widget') {
+    const key = btn.dataset.widget;
+    const draft = ensureLayoutDraft();
+    layoutRemoveWidget(draft.slots, key);
+    layoutDirty = true;
+    return render();
+  }
+  if (a === 'layout-step-widget') {
+    const key = btn.dataset.widget;
+    const slotIdx = Number(btn.dataset.slot);
+    const dir = Number(btn.dataset.dir);
+    const draft = ensureLayoutDraft();
+    const arr = draft.slots[slotIdx];
+    if (arr) {
+      const idx = arr.indexOf(key);
+      const next = idx + dir;
+      if (idx >= 0 && next >= 0 && next < arr.length) {
+        [arr[idx], arr[next]] = [arr[next], arr[idx]];
+        layoutDirty = true;
+        return render();
+      }
+    }
+    return;
+  }
+  if (a === 'layout-reset') {
+    layoutDraft = { slots: DEFAULT_DASHBOARD_SLOTS.map(a => a.slice()) };
+    layoutDirty = true;
+    return render();
+  }
+  if (a === 'layout-save') {
+    const draft = ensureLayoutDraft();
+    return act('teacher:save-dashboard-layout', { layout: draft }, {
+      after: () => {
+        layoutDirty = false;
+        layoutDraft = getDashboardLayout();
+        alert('✅ 已儲存前台 2×2 四區塊版面配置！前台將立即依新配置顯示。');
+      },
+    });
+  }
   if (a === 'refresh-system-status') { const cc = cur(); return loadSystemStatus(cc ? cc.id : '', true); }
   if (a === 'edit-attendance-session') { attendanceEditingId = id; return render(); }
   if (a === 'cancel-edit-attendance-session') { attendanceEditingId = null; return render(); }
@@ -9150,6 +9411,33 @@ app.addEventListener('change', e => {
   const id = t.dataset.id;
   const c = cur();
 
+  if (a === 'layout-add-from-pool') {
+    const key = t.dataset.widget;
+    const slotIdx = parseInt(t.value, 10);
+    if (key && !isNaN(slotIdx) && slotIdx >= 0 && slotIdx < 4) {
+      layoutPlaceWidget(key, slotIdx);
+      return render();
+    }
+    return;
+  }
+  if (a === 'layout-slot-add') {
+    const slotIdx = parseInt(t.dataset.slot, 10);
+    const key = t.value;
+    if (key && !isNaN(slotIdx) && slotIdx >= 0 && slotIdx < 4) {
+      layoutPlaceWidget(key, slotIdx);
+      return render();
+    }
+    return;
+  }
+  if (a === 'layout-move-widget') {
+    const key = t.dataset.widget;
+    const slotIdx = parseInt(t.value, 10);
+    if (key && !isNaN(slotIdx) && slotIdx >= 0 && slotIdx < 4) {
+      layoutPlaceWidget(key, slotIdx);
+      return render();
+    }
+    return;
+  }
   if (a === 'teacher-pick-leader') {
     if (!c) return;
     const pickedId = t.value;
@@ -9493,3 +9781,51 @@ window.addEventListener('hashchange', () => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 })();
 
+
+/* ===== 後台「版面安排」HTML5 滑鼠拖曳事件（僅在 .layout-editor-wrap 內生效） ===== */
+document.addEventListener('dragstart', e => {
+  const el = e.target.closest('[data-layout-widget]');
+  if (!el || !el.closest('.layout-editor-wrap')) return;
+  draggingWidgetKey = el.dataset.layoutWidget;
+  el.classList.add('is-dragging');
+  try { e.dataTransfer.setData('text/plain', draggingWidgetKey); e.dataTransfer.effectAllowed = 'move'; } catch (_) {}
+});
+
+document.addEventListener('dragend', e => {
+  const el = e.target.closest('[data-layout-widget]');
+  if (el) el.classList.remove('is-dragging');
+  draggingWidgetKey = null;
+  document.querySelectorAll('.layout-slot-box.drag-over, .layout-placed-card.drag-over-card').forEach(n => {
+    n.classList.remove('drag-over', 'drag-over-card');
+  });
+});
+
+document.addEventListener('dragover', e => {
+  if (!draggingWidgetKey) return;
+  const slotBox = e.target.closest('.layout-slot-box[data-layout-slot]');
+  if (!slotBox) return;
+  e.preventDefault();
+  try { e.dataTransfer.dropEffect = 'move'; } catch (_) {}
+  document.querySelectorAll('.layout-slot-box.drag-over').forEach(n => { if (n !== slotBox) n.classList.remove('drag-over'); });
+  slotBox.classList.add('drag-over');
+
+  const card = e.target.closest('.layout-placed-card[data-layout-widget]');
+  document.querySelectorAll('.layout-placed-card.drag-over-card').forEach(n => { if (n !== card) n.classList.remove('drag-over-card'); });
+  if (card && card.dataset.layoutWidget !== draggingWidgetKey) card.classList.add('drag-over-card');
+});
+
+document.addEventListener('drop', e => {
+  if (!draggingWidgetKey) return;
+  const slotBox = e.target.closest('.layout-slot-box[data-layout-slot]');
+  if (!slotBox) return;
+  e.preventDefault();
+  const slotIdx = parseInt(slotBox.dataset.layoutSlot, 10);
+  const targetCard = e.target.closest('.layout-placed-card[data-layout-widget]');
+  const beforeKey = (targetCard && targetCard.dataset.layoutWidget !== draggingWidgetKey) ? targetCard.dataset.layoutWidget : null;
+  const key = draggingWidgetKey;
+  draggingWidgetKey = null;
+  if (!isNaN(slotIdx) && slotIdx >= 0 && slotIdx < 4) {
+    layoutPlaceWidget(key, slotIdx, beforeKey);
+    render();
+  }
+});

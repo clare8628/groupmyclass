@@ -4,7 +4,7 @@ import {
   applyDeadline, publicize, resolveStudent, canGroupLeaderEdit,
   makeLogStmt, logActivity, evalDeadlinePassed, isAttendanceEditable,
   isDailySession, todayDateStr, getDataRev, markDataChanged, getCourseLogs, LOG_CATEGORY_WHERE, getSystemStatus,
-  getPublicSettings, getBulletinPageSize, setBulletinPageSize, getMenuTitles, setMenuTitles, getDefaultCourseId, setDefaultCourseId, DEFAULT_CARE_ID,
+  getPublicSettings, getBulletinPageSize, setBulletinPageSize, getMenuTitles, setMenuTitles, getDefaultCourseId, setDefaultCourseId, setPublicDashboardLayout, DEFAULT_CARE_ID,
   WEEKDAY_LABELS, isValidHm, validateScreenshotDataUrl, upsertReminderSettings, getReminderSettingsRow, sendLinePush, DEFAULT_REMINDER_MESSAGE,
   sendLineBindingInstructions, listAttendanceBindings, SELF_CHECKIN_COURSE_ID, geocodeAddress,
   sendCareSurveyReminder, sendAbsenceSurveyReminder, logLinePush, listLinePushLogs, deleteLinePushLog, clearLinePushLogs,
@@ -59,7 +59,7 @@ export async function handleState(request, env, db) {
     isTeacher ? getTeacherLineUserId(db) : undefined,
   ]);
   return json(
-    { courses: await publicize(db, env, courses, session), session, version: APP_VERSION, bulletin, bulletinPageSize: pub.bulletinPageSize, lineConfigured: !!env.LINE_CHANNEL_ACCESS_TOKEN, selfCheckinCourseId: SELF_CHECKIN_COURSE_ID, defaultCourseId: pub.defaultCourseId, menuTitles: pub.menuTitles, allGroupId: pub.allGroupId, teacherLineUserId },
+    { courses: await publicize(db, env, courses, session), session, version: APP_VERSION, bulletin, bulletinPageSize: pub.bulletinPageSize, lineConfigured: !!env.LINE_CHANNEL_ACCESS_TOKEN, selfCheckinCourseId: SELF_CHECKIN_COURSE_ID, defaultCourseId: pub.defaultCourseId, menuTitles: pub.menuTitles, publicDashboardLayout: pub.publicDashboardLayout, allGroupId: pub.allGroupId, teacherLineUserId },
     200,
     { 'etag': etag, 'cache-control': 'private, no-cache' }
   );
@@ -81,7 +81,7 @@ export async function handleAction(request, env, db, body) {
       getPublicSettings(db, isTeacher),
       isTeacher ? getTeacherLineUserId(db) : undefined,
     ]);
-    return json({ ok: true, courses: await publicize(db, env, await loadState(db), view), version: APP_VERSION, lineConfigured: !!env.LINE_CHANNEL_ACCESS_TOKEN, selfCheckinCourseId: SELF_CHECKIN_COURSE_ID, defaultCourseId: pub.defaultCourseId, menuTitles: pub.menuTitles, allGroupId: pub.allGroupId, teacherLineUserId, ...extra }, 200, headers);
+    return json({ ok: true, courses: await publicize(db, env, await loadState(db), view), version: APP_VERSION, lineConfigured: !!env.LINE_CHANNEL_ACCESS_TOKEN, selfCheckinCourseId: SELF_CHECKIN_COURSE_ID, defaultCourseId: pub.defaultCourseId, menuTitles: pub.menuTitles, publicDashboardLayout: pub.publicDashboardLayout, allGroupId: pub.allGroupId, teacherLineUserId, ...extra }, 200, headers);
   };
 
   const saveSnapshot = async (db, courseId) => {
@@ -186,6 +186,11 @@ export async function handleAction(request, env, db, body) {
 
     if (op === 'set-menu-titles') {
       return ok({ menuTitles: await setMenuTitles(db, body.titles) });
+    }
+
+    if (op === 'save-dashboard-layout') {
+      const publicDashboardLayout = await setPublicDashboardLayout(db, body.layout);
+      return ok({ publicDashboardLayout });
     }
 
     if (op === 'set-bulletin-settings') {

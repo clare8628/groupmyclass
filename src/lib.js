@@ -1478,24 +1478,73 @@ export async function getBulletinPageSize(db) {
   return (n > 0 && n <= 100) ? n : 10;
 }
 
-/* /api/state 與 action 回應所需的 4 項設定，合併為 1 次查詢；傳入 rev 時依資料版本快取 */
+export const ALLOWED_DASHBOARD_WIDGETS = [
+  'absence_leaderboard',
+  'care_surveys',
+  'absence_surveys',
+  'today_attendance',
+  'class_summary',
+  'course_notice',
+];
+
+export const DEFAULT_DASHBOARD_LAYOUT = {
+  slots: [
+    ['absence_leaderboard'],
+    ['care_surveys', 'absence_surveys'],
+    [],
+    [],
+  ],
+};
+
+export function sanitizeDashboardLayout(raw) {
+  const slots = [[], [], [], []];
+  const src = raw && Array.isArray(raw.slots) ? raw.slots : null;
+  if (!src) return { slots: DEFAULT_DASHBOARD_LAYOUT.slots.map(a => a.slice()) };
+  const seen = new Set();
+  for (let i = 0; i < 4; i++) {
+    const arr = Array.isArray(src[i]) ? src[i] : [];
+    for (const item of arr) {
+      const key = String(item || '').trim();
+      if (ALLOWED_DASHBOARD_WIDGETS.includes(key) && !seen.has(key)) {
+        seen.add(key);
+        slots[i].push(key);
+      }
+    }
+  }
+  return { slots };
+}
+
+/* /api/state 與 action 回應所需的公開設定，合併為 1 次查詢；傳入 rev 時依資料版本快取 */
 let _pubSettings = null; // { rev, data }
 export async function getPublicSettings(db, withGroupId, rev = null) {
   if (rev !== null && _pubSettings && _pubSettings.rev === rev && (!withGroupId || _pubSettings.data.allGroupId !== undefined)) return _pubSettings.data;
-  const rows = (await db.prepare("SELECT key, value FROM settings WHERE key IN ('bulletin_page_size','default_course_id','menu_titles','all_students_line_group_id')").all().catch(() => ({ results: [] }))).results || [];
+  const rows = (await db.prepare("SELECT key, value FROM settings WHERE key IN ('bulletin_page_size','default_course_id','menu_titles','all_students_line_group_id','public_dashboard_layout')").all().catch(() => ({ results: [] }))).results || [];
   const m = {};
   for (const r of rows) m[r.key] = r.value;
   const n = parseInt(m.bulletin_page_size, 10);
   let menuTitles = {};
   try { const o = m.menu_titles ? JSON.parse(m.menu_titles) : {}; if (o && typeof o === 'object') menuTitles = o; } catch (_) {}
+  let publicDashboardLayout = { slots: DEFAULT_DASHBOARD_LAYOUT.slots.map(a => a.slice()) };
+  if (m.public_dashboard_layout) {
+    try { publicDashboardLayout = sanitizeDashboardLayout(JSON.parse(m.public_dashboard_layout)); } catch (_) {}
+  }
   const data = {
     bulletinPageSize: (n > 0 && n <= 100) ? n : 10,
     defaultCourseId: m.default_course_id || '',
     menuTitles,
+    publicDashboardLayout,
     allGroupId: withGroupId ? (m.all_students_line_group_id || await getAllStudentsLineGroupId(db)) : undefined,
   };
   if (rev !== null) _pubSettings = { rev, data };
   return data;
+}
+
+export async function setPublicDashboardLayout(db, layout) {
+  const clean = sanitizeDashboardLayout(layout);
+  await db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
+    .bind('public_dashboard_layout', JSON.stringify(clean)).run();
+  _pubSettings = null;
+  return clean;
 }
 
 export async function getDefaultCourseId(db) {
