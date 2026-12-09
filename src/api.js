@@ -433,6 +433,33 @@ export async function handleAction(request, env, db, body) {
       ]);
       return ok();
     }
+    if (op === 'set-vice') {
+      const c = course(body.courseId);
+      const s = c && await resolveStudent(db, env, c, body.studentId);
+      if (!s || !s.groupId) return bad('學生未分組', 400);
+      const g = c.groups.find(x => x.id === s.groupId);
+      const gName = g ? g.name : '';
+      const on = body.on ? 1 : 0;
+      const detail = `老師${on ? '指定' : '取消'}學生 ${s.name} (${s.id}) 為「${gName}」副組長`;
+      await db.batch([
+        db.prepare('UPDATE students SET is_vice=0 WHERE course_id=? AND group_id=?').bind(c.id, s.groupId),
+        db.prepare('UPDATE students SET is_vice=?, is_leader=CASE WHEN ?=1 THEN 0 ELSE is_leader END WHERE course_id=? AND id=?')
+          .bind(on, on, c.id, s.id),
+        makeLogStmt(db, {
+          courseId: c.id,
+          groupId: s.groupId,
+          groupName: gName,
+          operatorRole: 'teacher',
+          operatorId: 'teacher',
+          operatorName: '老師',
+          actionType: 'teacher-set-vice',
+          targetId: s.id,
+          targetName: s.name,
+          detail,
+        }),
+      ]);
+      return ok();
+    }
     if (op === 'make-groups') {
       const c = course(body.courseId);
       if (!c) return bad('課程不存在', 404);

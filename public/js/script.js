@@ -1298,10 +1298,6 @@ function publicBoard({ withUnassigned = true } = {}) {
           <button type="button" class="vm-btn${groupViewMode === 'list' ? ' active' : ''}" data-act="set-group-view" data-mode="list" title="精簡清單檢視">☰ 清單</button>
         </div>
         <button type="button" class="theme-toggle-btn" data-act="toggle-theme" title="切換淺色／深色主題">${uiTheme === 'dark' ? '☀️ 淺色' : '🌙 深色'}</button>
-        ${(!state.session || (state.session && state.session.role !== 'student')) ? `
-          <button class="btn btn-primary student-login-btn ${loginMode === 'student' ? 'active' : ''}" data-act="open-leader-login" title="登入後，未分組同學即可開組並挑選尚未分組的組員 / Đăng nhập để lập nhóm và chọn thành viên chưa vào nhóm">
-            <span class="btn-icon">🎓</span> <span>申請擔任組長<br><small class="vn-sub">Đăng ký làm trưởng nhóm</small></span>
-          </button>` : ''}
       </div>
     </div>
 
@@ -3137,7 +3133,9 @@ function teacherSubpageNav(viewTitle, c, subTitle = '', viewKey = teacherView) {
 function teacherWorkbenchGroup() {
   if (teacherView === 'attendance' && atdSection === 'progress') return 'live';
   if (teacherView === 'attendance') return 'attendance';
-  if (['course', 'wellbeing', 'eval'].includes(teacherView)) return 'group';
+  if (['course', 'eval'].includes(teacherView)) return 'group';
+  if (teacherView === 'wellbeing') return 'wellbeing';
+  if (teacherView === 'reminders') return 'reminders';
   return 'system';
 }
 
@@ -3157,10 +3155,14 @@ function teacherWorkbenchDropdownHtml(grpId, c) {
   if (grpId === 'group') {
     const coreItems = [
       { active: teacherView === 'course' && courseTab === 'groups', act: 'set-course-tab', attrs: 'data-tab="groups"', label: '👥 分組與組員' },
+      { active: teacherView === 'course' && courseTab === 'cadres', act: 'set-course-tab', attrs: 'data-tab="cadres"', label: '👑 幹部指派（組長／副組長）' },
       { active: teacherView === 'course' && courseTab === 'roster', act: 'set-course-tab', attrs: 'data-tab="roster"', label: '📑 修課名單' },
       { active: teacherView === 'course' && courseTab === 'settings', act: 'set-course-tab', attrs: 'data-tab="settings"', label: '⚙️ 課程設定' },
       { active: teacherView === 'eval', act: 'sys-peer-eval', attrs: '', label: '⚖️ 成績與評分' },
     ];
+    return coreItems.map(it => `<button type="button" class="wb-dd-item${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('');
+  }
+  if (grpId === 'wellbeing') {
     const sec = c ? wbSec(c) : 'cards';
     const wbItems = c ? [
       { key: 'cards', label: '問卷卡片排列' },
@@ -3170,19 +3172,9 @@ function teacherWorkbenchDropdownHtml(grpId, c) {
       ...(c.absenceSurveys || []).map(sv => ({ key: 'abs:' + sv.id, label: absenceTitle(sv) })),
       { key: 'log', label: '問卷日誌' },
     ] : [{ key: 'cards', label: '問卷管理' }];
-    return `
-      ${coreItems.map(it => `<button type="button" class="wb-dd-item${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('')}
-      <div class="wb-dd-divider">💌 問卷管理</div>
-      ${wbItems.map(it => `<button type="button" class="wb-dd-item${teacherView === 'wellbeing' && sec === it.key ? ' active' : ''}" data-act="wb-section" data-sec="${esc(it.key)}">${esc(it.label)}</button>`).join('')}
-    `;
+    return wbItems.map(it => `<button type="button" class="wb-dd-item${teacherView === 'wellbeing' && sec === it.key ? ' active' : ''}" data-act="wb-section" data-sec="${esc(it.key)}">${esc(it.label)}</button>`).join('');
   }
-  if (grpId === 'system') {
-    const sysItems = [
-      { active: teacherView === 'settings', act: 'sys-password', attrs: '', label: '⚙️ 系統設置（班級／密碼）' },
-      { active: teacherView === 'bulletin', act: 'sys-bulletin', attrs: '', label: '📢 公佈欄' },
-      { active: teacherView === 'logs', act: 'sys-logs', attrs: '', label: '📜 分組日誌' },
-      { active: teacherView === 'system', act: 'sys-system', attrs: '', label: '🖥️ 系統紀錄' },
-    ];
+  if (grpId === 'reminders') {
     const remItems = [
       { key: 'bindings', label: '🔗 綁定統計' },
       { key: 'quota', label: '📊 LINE 額度' },
@@ -3194,11 +3186,16 @@ function teacherWorkbenchDropdownHtml(grpId, c) {
       { key: 'absence', label: '📋 缺曠提醒' },
       { key: 'log', label: '🤖 發送紀錄' },
     ];
-    return `
-      ${sysItems.map(it => `<button type="button" class="wb-dd-item${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('')}
-      <div class="wb-dd-divider">🔔 LINE 與提醒</div>
-      ${remItems.map(it => `<button type="button" class="wb-dd-item${teacherView === 'reminders' && reminderSection === it.key ? ' active' : ''}" data-act="rem-section" data-sec="${esc(it.key)}">${it.label}</button>`).join('')}
-    `;
+    return remItems.map(it => `<button type="button" class="wb-dd-item${teacherView === 'reminders' && reminderSection === it.key ? ' active' : ''}" data-act="rem-section" data-sec="${esc(it.key)}">${it.label}</button>`).join('');
+  }
+  if (grpId === 'system') {
+    const sysItems = [
+      { active: teacherView === 'settings', act: 'sys-password', attrs: '', label: '⚙️ 系統設置（班級／密碼）' },
+      { active: teacherView === 'bulletin', act: 'sys-bulletin', attrs: '', label: '📢 公佈欄' },
+      { active: teacherView === 'logs', act: 'sys-logs', attrs: '', label: '📜 分組日誌' },
+      { active: teacherView === 'system', act: 'sys-system', attrs: '', label: '🖥️ 系統紀錄' },
+    ];
+    return sysItems.map(it => `<button type="button" class="wb-dd-item${it.active ? ' active' : ''}" data-act="${it.act}" ${it.attrs}>${it.label}</button>`).join('');
   }
   return '';
 }
@@ -3218,33 +3215,33 @@ function teacherBreadcrumbText(c) {
     return ['📋 點名與缺席', map[atdSection] || '點名管理'];
   }
   if (grp === 'group') {
-    if (teacherView === 'eval') return ['👥 分組與問卷', '⚖️ 成績與評分'];
-    if (teacherView === 'wellbeing') {
-      const sec = c ? wbSec(c) : 'cards';
-      const wbMap = { cards: '問卷卡片排列', 'care-config': '生活關懷設定', 'abs-config': '缺曠調查設定', log: '問卷日誌' };
-      let sub = wbMap[sec] || '問卷管理';
-      if (c && sec.startsWith('care:')) {
-        const b = (c.careSurveys || []).find(x => 'care:' + x.id === sec);
-        if (b) sub = careTitle({ careSubtitle: b.subtitle });
-      } else if (c && sec.startsWith('abs:')) {
-        const sv = (c.absenceSurveys || []).find(x => 'abs:' + x.id === sec);
-        if (sv) sub = absenceTitle(sv);
-      }
-      return ['👥 分組與問卷', '💌 問卷管理', sub];
-    }
-    const tabMap = { groups: '👥 分組與組員', roster: '📑 修課名單', settings: '⚙️ 課程設定' };
-    return ['👥 分組與問卷', tabMap[courseTab] || '👥 分組與組員'];
+    if (teacherView === 'eval') return ['👥 分組', '⚖️ 成績與評分'];
+    const tabMap = { groups: '👥 分組與組員', cadres: '👑 幹部指派（組長／副組長）', roster: '📑 修課名單', settings: '⚙️ 課程設定' };
+    return ['👥 分組', tabMap[courseTab] || '👥 分組與組員'];
   }
-  if (teacherView === 'reminders') {
+  if (grp === 'wellbeing') {
+    const sec = c ? wbSec(c) : 'cards';
+    const wbMap = { cards: '問卷卡片排列', 'care-config': '生活關懷設定', 'abs-config': '缺曠調查設定', log: '問卷日誌' };
+    let sub = wbMap[sec] || '問卷管理';
+    if (c && sec.startsWith('care:')) {
+      const b = (c.careSurveys || []).find(x => 'care:' + x.id === sec);
+      if (b) sub = careTitle({ careSubtitle: b.subtitle });
+    } else if (c && sec.startsWith('abs:')) {
+      const sv = (c.absenceSurveys || []).find(x => 'abs:' + x.id === sec);
+      if (sv) sub = absenceTitle(sv);
+    }
+    return ['💌 問卷', sub];
+  }
+  if (grp === 'reminders') {
     const remMap = {
       bindings: '🔗 綁定統計', quota: '📊 LINE 額度', aidguide: '🤖 加好友教學',
       messages: '💬 訊息設定', atd: '⏰ 點名提醒', b1: '🗣️ B1 提醒',
       care: '📋 關懷提醒', absence: '📋 缺曠提醒', log: '🤖 發送紀錄',
     };
-    return ['⚙️ 通知與系統', '🔔 LINE 與提醒', remMap[reminderSection] || 'LINE 與提醒'];
+    return ['🔔 通知', remMap[reminderSection] || 'LINE 與提醒'];
   }
   const sysMap = { settings: '⚙️ 系統設置', bulletin: '📢 公佈欄', logs: '📜 分組日誌', system: '🖥️ 系統紀錄' };
-  return ['⚙️ 通知與系統', sysMap[teacherView] || '系統管理'];
+  return ['⚙️ 系統', sysMap[teacherView] || '系統管理'];
 }
 
 function teacherWorkbenchBar(c) {
@@ -3257,8 +3254,10 @@ function teacherWorkbenchBar(c) {
   const mainTabs = [
     { id: 'live', label: '📊 即時看板', hasChildren: false },
     { id: 'attendance', label: '📋 點名與缺席', hasChildren: true },
-    { id: 'group', label: '👥 分組與問卷', hasChildren: true },
-    { id: 'system', label: '⚙️ 通知與系統', hasChildren: true },
+    { id: 'group', label: '👥 分組', hasChildren: true },
+    { id: 'wellbeing', label: '💌 問卷', hasChildren: true },
+    { id: 'reminders', label: '🔔 通知', hasChildren: true },
+    { id: 'system', label: '⚙️ 系統', hasChildren: true },
   ];
   const crumbs = teacherBreadcrumbText(c);
 
@@ -3707,6 +3706,56 @@ function renderConductArchivesSection(c) {
 function teacherCourse(c) {
   const total = c.students.length;
   const assigned = c.students.filter(s => s.groupId).length;
+  if (courseTab === 'cadres') {
+    return `
+  <div class="teacher-section">
+    <h2>👑 幹部指派（更換／重新指定組長與副組長） <small>${esc(courseLabel(c))}</small></h2>
+    <p class="file-path" style="margin-bottom:1rem;">老師可直接從各組組員下拉選單中更換或重新指定該組的「組長」與「副組長」（變更將即時儲存並寫入操作日誌）。</p>
+    ${c.groups.length ? `
+    <div class="table-wrap">
+      <table class="roster">
+        <thead>
+          <tr>
+            <th>組別</th>
+            <th>組員數</th>
+            <th>指定組長</th>
+            <th>指定副組長</th>
+            <th>組員名單</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${c.groups.map(g => {
+            const list = members(c, g.id);
+            const lead = list.find(s => s.isLeader);
+            const vice = list.find(s => s.isVice);
+            return `
+            <tr>
+              <td><b>${esc(g.name)}</b></td>
+              <td>${list.length} 人</td>
+              <td>
+                ${list.length ? `
+                  <select data-act="teacher-pick-leader" data-id="${esc(g.id)}" data-current="${esc(lead ? lead.id : '')}" style="padding:0.35rem 0.5rem;min-width:165px;">
+                    <option value="">（無組長）</option>
+                    ${list.map(m => `<option value="${esc(m.id)}" ${lead && lead.id === m.id ? 'selected' : ''}>${esc(m.name)} (${esc(m.id)})</option>`).join('')}
+                  </select>` : '<span style="color:#94a3b8">尚無組員</span>'}
+              </td>
+              <td>
+                ${list.length ? `
+                  <select data-act="teacher-pick-vice" data-id="${esc(g.id)}" data-current="${esc(vice ? vice.id : '')}" style="padding:0.35rem 0.5rem;min-width:165px;">
+                    <option value="">（無副組長）</option>
+                    ${list.map(m => `<option value="${esc(m.id)}" ${vice && vice.id === m.id ? 'selected' : ''}>${esc(m.name)} (${esc(m.id)})</option>`).join('')}
+                  </select>` : '<span style="color:#94a3b8">尚無組員</span>'}
+              </td>
+              <td style="font-size:0.84rem;color:var(--text-muted, #475569);">
+                ${list.length ? list.map(m => `${m.isLeader ? '👑 ' : m.isVice ? '⭐ ' : ''}${esc(m.name)}`).join('、') : '-'}
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>` : '<p class="file-path">尚未建立組別。</p>'}
+  </div>`;
+  }
   if (courseTab === 'settings') {
     return `
   <div class="teacher-section">
@@ -8075,15 +8124,21 @@ function setTeacherView(newView, courseId = null, pushHistory = true) {
       return setTeacherView('attendance');
     }
     if (grp === 'group') {
-      if (!['course', 'wellbeing', 'eval'].includes(teacherView)) {
+      if (!['course', 'eval'].includes(teacherView)) {
         courseTab = 'groups';
         return setTeacherView('course');
       }
       return render();
     }
+    if (grp === 'wellbeing') {
+      return setTeacherView('wellbeing');
+    }
+    if (grp === 'reminders') {
+      return setTeacherView('reminders');
+    }
     if (grp === 'system') {
-      if (!['reminders', 'bulletin', 'settings', 'logs', 'system'].includes(teacherView)) {
-        return setTeacherView('reminders');
+      if (!['bulletin', 'settings', 'logs', 'system'].includes(teacherView)) {
+        return setTeacherView('settings');
       }
       return render();
     }
@@ -9095,6 +9150,30 @@ app.addEventListener('change', e => {
   const id = t.dataset.id;
   const c = cur();
 
+  if (a === 'teacher-pick-leader') {
+    if (!c) return;
+    const pickedId = t.value;
+    const prevId = t.dataset.current;
+    if (pickedId) {
+      return act('teacher:set-leader', { courseId: c.id, studentId: pickedId, on: true });
+    }
+    if (prevId) {
+      return act('teacher:set-leader', { courseId: c.id, studentId: prevId, on: false });
+    }
+    return;
+  }
+  if (a === 'teacher-pick-vice') {
+    if (!c) return;
+    const pickedId = t.value;
+    const prevId = t.dataset.current;
+    if (pickedId) {
+      return act('teacher:set-vice', { courseId: c.id, studentId: pickedId, on: true });
+    }
+    if (prevId) {
+      return act('teacher:set-vice', { courseId: c.id, studentId: prevId, on: false });
+    }
+    return;
+  }
   if (a === 'wb-pick-course') {
     const nextId = t.value;
     if (nextId) {
