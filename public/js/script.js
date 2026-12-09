@@ -4884,7 +4884,7 @@ function renderCadreMessagesBlock(c) {
     <form data-act="save-cadre-messages" data-id="${esc(targetCourse.id)}" style="display:flex;flex-direction:column;gap:1.25rem;">
       <div style="padding:1rem;background:var(--bg-card-subtle, #f8fafc);border:1px solid var(--border-light, #e2e8f0);border-radius:6px;">
         <label style="display:block;font-weight:700;margin-bottom:0.4rem;">👤 組長提醒訊息（第一節上課後 ${offsetMin} 分鐘發送）</label>
-        <textarea name="leaderMessage" rows="3" style="width:100%;padding:0.55rem;font-size:0.9rem;" placeholder="${esc(leaderDefault)}">${esc(r.message || '')}</textarea>
+        <textarea name="leaderMessage" rows="3" style="width:100%;padding:0.55rem;font-size:0.9rem;" placeholder="${esc(leaderDefault)}">${esc(leaderPreview)}</textarea>
         <div style="margin-top:0.5rem;font-size:0.82rem;color:var(--text-muted, #64748b);white-space:pre-line;padding:0.5rem 0.7rem;background:var(--bg-card, #fff);border:1px dashed var(--border-light, #cbd5e1);border-radius:4px;"><b>發送預覽：</b>
 【${esc(title)}】點名提醒
 第 1 組 某某某 您好：
@@ -4894,7 +4894,7 @@ ${esc(leaderPreview)}
 
       <div style="padding:1rem;background:var(--bg-card-subtle, #f8fafc);border:1px solid var(--border-light, #e2e8f0);border-radius:6px;">
         <label style="display:block;font-weight:700;margin-bottom:0.4rem;">👥 副組長提醒訊息（第一節上課後 ${offsetMin + viceDelayMin} 分鐘發送，僅針對組長尚未點名之組別）</label>
-        <textarea name="viceMessage" rows="3" style="width:100%;padding:0.55rem;font-size:0.9rem;" placeholder="${esc(viceDefault)}">${esc(r.viceMessage || '')}</textarea>
+        <textarea name="viceMessage" rows="3" style="width:100%;padding:0.55rem;font-size:0.9rem;" placeholder="${esc(viceDefault)}">${esc(vicePreview)}</textarea>
         <div style="margin-top:0.5rem;font-size:0.82rem;color:var(--text-muted, #64748b);white-space:pre-line;padding:0.5rem 0.7rem;background:var(--bg-card, #fff);border:1px dashed var(--border-light, #cbd5e1);border-radius:4px;"><b>發送預覽：</b>
 【${esc(title)}】點名提醒（副組長協助）
 第 1 組 某某某 副組長您好：
