@@ -3146,6 +3146,7 @@ function teacherWorkbenchSubItems(grp) {
     return [
       { active: atdSection === 'records', act: 'atd-section', attrs: 'data-sec="records"', label: '📅 調閱／修改紀錄' },
       { active: atdSection === 'sessions', act: 'atd-section', attrs: 'data-sec="sessions"', label: '⏰ 時段設定' },
+      { active: atdSection === 'messages', act: 'atd-section', attrs: 'data-sec="messages"', label: '💬 提醒訊息設定' },
       { active: atdSection === 'leaderboard', act: 'atd-section', attrs: 'data-sec="leaderboard"', label: '🏆 表現與缺席' },
       { active: atdSection === 'b1' && b1Section === 'roster', act: 'b1-section', attrs: 'data-sec="roster"', label: '🗣️ 華語B1名單' },
       { active: atdSection === 'b1' && b1Section === 'selfcheck', act: 'b1-section', attrs: 'data-sec="selfcheck"', label: '📸 華語B1審核' },
@@ -4851,11 +4852,63 @@ function teacherAttendanceBlock(c) {
 
   if (atdSection === 'bindings') return teacherBindingStatsBlock(c);
   if (atdSection === 'b1') return teacherB1Block(c);
+  if (atdSection === 'messages') return renderCadreMessagesBlock(c);
   if (atdSection === 'records') return recordsBlock;
   if (atdSection === 'progress') return progressBlock;
   if (atdSection === 'leaderboard') return leaderboardBlock;
   if (atdSection === 'log') return '';
   return sessionsBlock;
+}
+
+/* ---- 點名與缺席：組長與副組長提醒訊息自訂調整面板 ---- */
+function renderCadreMessagesBlock(c) {
+  const generalCourses = state.courses.filter(x => x.id !== state.selfCheckinCourseId);
+  const targetCourse = (c && c.id !== state.selfCheckinCourseId) ? c : (generalCourses[0] || null);
+  if (!targetCourse) {
+    return `<div class="teacher-section"><h2>💬 組長／副組長點名提醒訊息設定</h2><p class="file-path">尚未建立一般課程。</p></div>`;
+  }
+  const r = targetCourse.attendanceReminder || {};
+  const offsetMin = r.offsetMinutes !== undefined && r.offsetMinutes !== null ? Number(r.offsetMinutes) : 10;
+  const viceDelayMin = r.viceDelayMinutes !== undefined && r.viceDelayMinutes !== null ? Number(r.viceDelayMinutes) : 5;
+  const leaderDefault = '今日尚未完成組員點名，請儘速登入系統完成點名。';
+  const viceDefault = '今日組長尚未完成點名，請協助登入系統完成組員點名。';
+  const leaderPreview = (r.message && r.message.trim()) || leaderDefault;
+  const vicePreview = (r.viceMessage && r.viceMessage.trim()) || viceDefault;
+  const title = courseLabel(targetCourse);
+
+  return `
+  <div class="teacher-section">
+    <h2>💬 組長／副組長點名提醒訊息設定 <small>${esc(title)}</small></h2>
+    <p class="file-path" style="margin-bottom:1rem;">自訂 LINE 1 對 1 私訊提醒內容（留白將使用系統預設文案）。設定會與「通知與系統 → LINE 與提醒」即時同步。</p>
+
+    <form data-act="save-cadre-messages" data-id="${esc(targetCourse.id)}" style="display:flex;flex-direction:column;gap:1.25rem;">
+      <div style="padding:1rem;background:var(--bg-card-subtle, #f8fafc);border:1px solid var(--border-light, #e2e8f0);border-radius:6px;">
+        <label style="display:block;font-weight:700;margin-bottom:0.4rem;">👤 組長提醒訊息（第一節上課後 ${offsetMin} 分鐘發送）</label>
+        <textarea name="leaderMessage" rows="3" style="width:100%;padding:0.55rem;font-size:0.9rem;" placeholder="${esc(leaderDefault)}">${esc(r.message || '')}</textarea>
+        <div style="margin-top:0.5rem;font-size:0.82rem;color:var(--text-muted, #64748b);white-space:pre-line;padding:0.5rem 0.7rem;background:var(--bg-card, #fff);border:1px dashed var(--border-light, #cbd5e1);border-radius:4px;"><b>發送預覽：</b>
+【${esc(title)}】點名提醒
+第 1 組 某某某 您好：
+${esc(leaderPreview)}
+點名系統：https://groupmyclass.clare8628.workers.dev/</div>
+      </div>
+
+      <div style="padding:1rem;background:var(--bg-card-subtle, #f8fafc);border:1px solid var(--border-light, #e2e8f0);border-radius:6px;">
+        <label style="display:block;font-weight:700;margin-bottom:0.4rem;">👥 副組長提醒訊息（第一節上課後 ${offsetMin + viceDelayMin} 分鐘發送，僅針對組長尚未點名之組別）</label>
+        <textarea name="viceMessage" rows="3" style="width:100%;padding:0.55rem;font-size:0.9rem;" placeholder="${esc(viceDefault)}">${esc(r.viceMessage || '')}</textarea>
+        <div style="margin-top:0.5rem;font-size:0.82rem;color:var(--text-muted, #64748b);white-space:pre-line;padding:0.5rem 0.7rem;background:var(--bg-card, #fff);border:1px dashed var(--border-light, #cbd5e1);border-radius:4px;"><b>發送預覽：</b>
+【${esc(title)}】點名提醒（副組長協助）
+第 1 組 某某某 副組長您好：
+${esc(vicePreview)}
+點名系統：https://groupmyclass.clare8628.workers.dev/</div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+        <button class="btn btn-primary" type="submit">💾 儲存組長與副組長提醒訊息</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-act="send-test-reminder" data-type="cadre-leader" data-id="${esc(targetCourse.id)}">📨 測試發送組長私訊</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-act="send-test-reminder" data-type="cadre-vice" data-id="${esc(targetCourse.id)}">📨 測試發送副組長私訊</button>
+      </div>
+    </form>
+  </div>`;
 }
 
 /* ===== 老師後台：提醒管理 =====
