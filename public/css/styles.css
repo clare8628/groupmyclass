@@ -3446,7 +3446,8 @@ details[open] > .adm-sum { margin-bottom: 0.7rem; }
 .public-topbar {
   flex-direction: row;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 1rem;
   flex-wrap: wrap;
   margin-bottom: 1rem;
 }
