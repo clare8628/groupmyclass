@@ -4413,3 +4413,280 @@ table.roster tbody tr:hover {
   border-color: var(--color-danger);
   color: var(--color-danger);
 }
+
+/* ==========================================================================
+   Layout Redesign — Option 1: Calm Bento Grid (Progressive Decluttering)
+   Pure presentation layer: zero changes to JS logic, DOM hooks, or data.
+   ========================================================================== */
+:root {
+  --bento-radius: 14px;
+  --bento-gap: 1.15rem;
+  --bento-pad: 1.25rem 1.35rem;
+  --bento-shadow: 0 1px 2px rgba(34, 32, 30, 0.04), 0 4px 14px rgba(34, 32, 30, 0.03);
+  --bento-shadow-hover: 0 4px 16px rgba(34, 32, 30, 0.07);
+}
+
+[data-theme="dark"] {
+  --bento-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 14px rgba(0, 0, 0, 0.2);
+  --bento-shadow-hover: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+/* 1. Sticky Compact Top Navigation */
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 0.75rem 1.5rem;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-light);
+}
+
+nav .tabs {
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+nav .tab-btn,
+nav .teacher-link {
+  border-radius: 10px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+/* 2. Centered Bento Container & Public Flow */
+.container,
+.home-flow {
+  max-width: 1280px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.home-flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bento-gap);
+  padding: 0 1rem 2.5rem;
+}
+
+.public-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  padding: 0.85rem 1.15rem;
+  border-radius: var(--bento-radius);
+  box-shadow: var(--bento-shadow);
+}
+
+.public-nav-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.wb-main-tab {
+  min-height: 44px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-card-subtle);
+  color: var(--text-main);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  transition: all var(--transition-fast);
+}
+
+.wb-main-tab:hover {
+  border-color: var(--color-terracotta);
+  background: var(--bg-card);
+}
+
+.wb-main-tab.active {
+  background: var(--color-terracotta-soft);
+  border-color: var(--color-terracotta);
+  color: var(--color-terracotta);
+}
+
+/* 3. Bilingual Subtitle De-cluttering (.vn-sub) */
+.vn-sub {
+  display: inline-block;
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--text-faint);
+  letter-spacing: 0.01em;
+}
+
+.wb-main-tab.active .vn-sub {
+  color: var(--color-terracotta);
+  opacity: 0.85;
+}
+
+/* 4. Notice Focal Banner (#notice-block) */
+.notice-block-section {
+  max-width: 1280px;
+  margin: 1rem auto 0;
+  padding: 1rem 1.35rem;
+  border-radius: var(--bento-radius);
+  border: 1px solid var(--border-light);
+  border-left: 4px solid var(--color-terracotta);
+  background: var(--bg-card);
+  box-shadow: var(--bento-shadow);
+}
+
+/* 5. Bento Grid: Subsystem Launcher & Dashboard Quad Slots */
+.subsystem-launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--bento-gap);
+  align-items: stretch;
+  margin-bottom: var(--bento-gap);
+}
+
+.subsystem-launcher-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: var(--bento-pad);
+  border-radius: var(--bento-radius);
+  border: 1px solid var(--border-light);
+  background: var(--bg-card);
+  box-shadow: var(--bento-shadow);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+
+.subsystem-launcher-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--bento-shadow-hover);
+  border-color: var(--border-hover);
+}
+
+.subsystem-launcher-card .btn {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 0.55rem 0.9rem;
+}
+
+.dashboard-quad-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bento-gap);
+  align-items: stretch;
+}
+
+.dashboard-quad-grid.single-col {
+  grid-template-columns: 1fr;
+}
+
+.monitoring-block.quad-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bento-gap);
+  min-width: 0;
+}
+
+/* 6. Unified Calm Card Rhythm (.block-section & Group Cards) */
+.block-section {
+  border-radius: var(--bento-radius);
+  border: 1px solid var(--border-light);
+  background: var(--bg-card);
+  padding: var(--bento-pad);
+  box-shadow: var(--bento-shadow);
+  margin-bottom: var(--bento-gap);
+}
+
+.block-section h2 {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+  line-height: 1.35;
+}
+
+.group-card {
+  border-radius: var(--bento-radius);
+  box-shadow: var(--bento-shadow);
+}
+
+.group-card:hover {
+  box-shadow: var(--bento-shadow-hover);
+}
+
+/* 7. Standardized Responsive Tables */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-card);
+}
+
+.table-wrap table.roster,
+.table-wrap table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table-wrap th {
+  background: var(--bg-card-subtle);
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.table-wrap th,
+.table-wrap td {
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid var(--border-light);
+}
+
+/* 8. Responsive Breakpoints (Tablet & Mobile Touch-Friendly) */
+@media (max-width: 960px) {
+  .subsystem-launcher-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-quad-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  nav {
+    padding: 0.65rem 0.9rem;
+  }
+  .home-flow {
+    padding: 0 0.75rem 2rem;
+  }
+  .public-topbar {
+    padding: 0.75rem;
+  }
+  .public-nav-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .subsystem-launcher-grid {
+    grid-template-columns: 1fr;
+  }
+  .block-section,
+  .subsystem-launcher-card,
+  .notice-block-section {
+    padding: 1rem;
+  }
+  button,
+  .btn,
+  .tab-btn,
+  .wb-main-tab {
+    min-height: 44px;
+  }
+}
