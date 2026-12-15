@@ -5,17 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>自主點名</title>
 <style>
-  body{font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;margin:0;background:#f1f5f9;color:#1e293b}
-  main{max-width:480px;margin:0 auto;padding:1rem}
-  .card{background:#fff;border-radius:12px;padding:1rem 1.1rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-  h1{font-size:1.2rem;margin:.2rem 0 .6rem} label{display:block;font-size:.85rem;margin:.6rem 0 .2rem}
-  input{width:100%;box-sizing:border-box;padding:.6rem;border:1px solid #cbd5e1;border-radius:8px;font-size:1rem}
-  button{width:100%;padding:.8rem;margin-top:.8rem;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:1rem;font-weight:600}
-  button.sec{background:#64748b} button:disabled{opacity:.5}
-  video,canvas,img{width:100%;border-radius:8px;background:#000;display:block}
-  .msg{padding:.7rem;border-radius:8px;font-size:.9rem;margin-top:.8rem;line-height:1.5}
-  .err{background:#fee2e2;color:#991b1b}.okk{background:#dcfce7;color:#166534}.info{background:#e0f2fe;color:#075985}
-  .code{font-size:2rem;font-weight:800;letter-spacing:.3rem;text-align:center;color:#b45309}
+  :root{
+    --bg-canvas:#FBF9F5;--bg-card:#FFFFFF;--bg-subtle:#F6F3EC;
+    --text-main:#22201E;--text-muted:#66625D;--border-light:#E8E3D9;
+    --accent:#C06C4C;--accent-hover:#AA5A3C;--accent-ink:#FFFFFF;
+    --sec:#66625D;--ok-bg:#EEF3EE;--ok-ink:#2E5233;
+    --err-bg:#FBF0F0;--err-ink:#9B2C2C;--info-bg:#EDF3F5;--info-ink:#2B4C59;
+    --warn-ink:#B56B24;--radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg-canvas:#161514;--bg-card:#201E1C;--bg-subtle:#292724;
+      --text-main:#F3EFEB;--text-muted:#B3ADA5;--border-light:#34302C;
+      --accent:#D87F60;--accent-hover:#C06C4C;--accent-ink:#161514;
+      --sec:#48443E;--ok-bg:#202D22;--ok-ink:#9BC2A1;
+      --err-bg:#3A1F1F;--err-ink:#F29B9B;--info-bg:#1B2930;--info-ink:#9AC2D4;
+      --warn-ink:#E3B46F;
+    }
+  }
+  *{box-sizing:border-box}
+  body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Noto Sans TC",sans-serif;margin:0;background:var(--bg-canvas);color:var(--text-main);line-height:1.55}
+  main{max-width:480px;margin:0 auto;padding:1.25rem 1rem 2.5rem}
+  .card{background:var(--bg-card);border:1px solid var(--border-light);border-radius:var(--radius);padding:1.15rem 1.25rem;margin-bottom:1rem;box-shadow:0 2px 10px rgba(34,32,30,.04)}
+  h1{font-family:"Noto Serif TC",serif;font-size:1.3rem;margin:.1rem 0 .5rem}
+  label{display:block;font-size:.88rem;font-weight:600;color:var(--text-muted);margin:.75rem 0 .25rem}
+  input{width:100%;min-height:44px;padding:.65rem .8rem;border:1.5px solid var(--border-light);border-radius:10px;background:var(--bg-card);color:var(--text-main);font-size:1rem}
+  input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  button{width:100%;min-height:46px;padding:.75rem 1rem;margin-top:.8rem;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:1rem;font-weight:700;cursor:pointer}
+  button:hover:not(:disabled){background:var(--accent-hover)}
+  button.sec{background:var(--bg-subtle);color:var(--text-main);border:1px solid var(--border-light)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  video,canvas,img{width:100%;border-radius:10px;background:#000;display:block;margin-top:.65rem}
+  .msg{padding:.75rem .9rem;border-radius:10px;font-size:.9rem;margin-top:.75rem;line-height:1.55}
+  .err{background:var(--err-bg);color:var(--err-ink)}.okk{background:var(--ok-bg);color:var(--ok-ink)}.info{background:var(--info-bg);color:var(--info-ink)}
+  .code{font-size:2rem;font-weight:800;letter-spacing:.3rem;text-align:center;color:var(--warn-ink);padding:.4rem 0}
   [hidden]{display:none!important}
 </style>
 </head>
