@@ -1297,6 +1297,26 @@ export async function studentRef(db, env, courseId, id, preloadedKey = null) {
 }
 
 export async function publicize(db, env, courses, session) {
+  const computeTodayDoneGroupIds = (c) => {
+    const today = todayDateStr();
+    const todaySessionIds = new Set((c.attendanceSessions || []).filter(x => x.date === today).map(x => x.id));
+    if (!todaySessionIds.size) return [];
+    const recordedByGroup = new Map();
+    for (const r of (c.attendanceRecords || [])) {
+      if (!todaySessionIds.has(r.sessionId) || !r.groupId) continue;
+      if (r.status !== 'present' && r.status !== 'absent') continue;
+      if (!recordedByGroup.has(r.groupId)) recordedByGroup.set(r.groupId, new Set());
+      recordedByGroup.get(r.groupId).add(r.studentId);
+    }
+    return (c.groups || [])
+      .filter(g => {
+        const mates = (c.students || []).filter(s => s.groupId === g.id);
+        if (!mates.length) return false;
+        const recSet = recordedByGroup.get(g.id);
+        return !!recSet && mates.every(m => recSet.has(m.id));
+      })
+      .map(g => g.id);
+  };
   if (session && session.role === 'teacher') {
     const rev = _raw ? _raw.rev : null;
     let recentLogs = _recentLogs && _recentLogs.rev === rev ? _recentLogs.logs : null;
@@ -1323,6 +1343,7 @@ export async function publicize(db, env, courses, session) {
         }),
         logs: logsByCourse[c.id] || [],
         attendanceSessions: c.attendanceSessions || [],
+        todayAttendanceDoneGroupIds: computeTodayDoneGroupIds(c),
         attendanceRecords: (c.attendanceRecords || []).map(r => {
           const st = c.students.find(s => s.id === r.studentId);
           return { ...r, studentName: st ? st.name : '', groupName: groupName(r.groupId) };
@@ -1452,6 +1473,7 @@ export async function publicize(db, env, courses, session) {
       ...safeCourse,
       students,
       attendanceSessions,
+      todayAttendanceDoneGroupIds: computeTodayDoneGroupIds(c),
       attendanceRecords,
       attendanceUnlocks,
       attendanceDelegates,

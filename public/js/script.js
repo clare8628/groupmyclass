@@ -1,6 +1,6 @@
 /* 113入學行銷真班分組與點名系統 Group My Class — 單頁前端，狀態存於 Cloudflare D1 */
 const APP_NAME = '113入學行銷真班';
-let APP_VERSION = 'v2.183.20261208.111030';   // 顯示於前台標題列，隨後端 API 自動同步更新
+let APP_VERSION = 'v2.200.20261215.165646';   // 顯示於前台標題列，隨後端 API 自動同步更新
 
 const CURRENT_KEY = 'groupmyclass_current_course';   // 僅記住「目前檢視哪一門課」，其餘資料都在伺服器
 const PREVIEW_KEY = 'groupmyclass_teacher_preview_mode'; // 記住老師切換之視角模式，重新整理不遺失
@@ -2050,11 +2050,16 @@ function renderDashboardWidget(key, c) {
   }
   if (key === 'today_attendance') {
     const today = todayDateStr();
-    const sessions = (c.attendanceSessions || []).filter(x => x.date === today);
-    const records = c.attendanceRecords || [];
-    const sIds = new Set(sessions.map(x => x.id));
-    const doneGroups = new Set();
-    records.forEach(r => { if (sIds.has(r.sessionId) && r.groupId) doneGroups.add(r.groupId); });
+    let doneGroups;
+    if (Array.isArray(c.todayAttendanceDoneGroupIds)) {
+      doneGroups = new Set(c.todayAttendanceDoneGroupIds);
+    } else {
+      const sessions = (c.attendanceSessions || []).filter(x => x.date === today);
+      const records = c.attendanceRecords || [];
+      const sIds = new Set(sessions.map(x => x.id));
+      doneGroups = new Set();
+      records.forEach(r => { if (sIds.has(r.sessionId) && r.groupId) doneGroups.add(r.groupId); });
+    }
     const totalGroups = c.groups.length;
     const pendingGroups = c.groups.filter(g => !doneGroups.has(g.id));
     return `
